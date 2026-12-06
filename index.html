@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marathi Forensic Audio Examination &amp; Waveform Analysis System</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Forensic Audio Lab</h1>
+      <p>Marathi Voice &amp; Waveform System v1.0</p>
+    </div>
+    <button class="nav-item active" data-view="dashboard">1. Dashboard</button>
+    <button class="nav-item" data-view="import">2. Import Evidence</button>
+    <button class="nav-item" data-view="qwave">3. Q Waveform</button>
+    <button class="nav-item" data-view="cwave">4. C Waveform</button>
+    <button class="nav-item" data-view="speakers">5. Speaker Analysis</button>
+    <button class="nav-item" data-view="transcription">6. Marathi Transcription</button>
+    <button class="nav-item" data-view="cluewords">7. Clue-Word Extraction</button>
+    <button class="nav-item" data-view="comparison">8. Q/C Comparison</button>
+    <button class="nav-item" data-view="formants">9. Formant Analysis (F1-F3)</button>
+    <button class="nav-item" data-view="processing">10. Audio Processing</button>
+    <button class="nav-item" data-view="goldwave">11. GoldWave</button>
+    <button class="nav-item" data-view="multispeech">12. Multi-Speech V4</button>
+    <button class="nav-item" data-view="notes">13. Examination Notes</button>
+    <button class="nav-item" data-view="report">14. Generate Report</button>
+    <button class="nav-item" data-view="export">15. Export Case</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topbar-view-title">1. Dashboard</div>
+      <div class="status-badges">
+        <span class="badge q" id="badge-q">Q: Not Loaded</span>
+        <span class="badge c" id="badge-c">C: Not Loaded</span>
+        <span class="badge warn" id="badge-backend">Checking Backend...</span>
+        <button class="btn" id="btn-check-backend">Reconnect Backend</button>
+      </div>
+    </header>
+
+    <section class="content">
+      <!-- 1. DASHBOARD -->
+      <div class="view active" id="view-dashboard">
+        <div class="notice info">
+          <strong>Forensic Integrity Notice:</strong> Original Questioned (Q) and Control (C) audio files are never modified. SHA-256 hashes are computed on import. This tool assists forensic examination and never generates automatic speaker-identification conclusions.
+        </div>
+        <div class="grid-3">
+          <div class="card"><h2>Active Case</h2><div id="dash-case" class="hash-code">Case_2026_001</div></div>
+          <div class="card q-border"><h2>Questioned (Q) SHA-256</h2><div id="dash-q-hash" class="hash-code">Not imported</div></div>
+          <div class="card c-border"><h2>Control (C) SHA-256</h2><div id="dash-c-hash" class="hash-code">Not imported</div></div>
+        </div>
+        <div class="card">
+          <h2>Examination Progress</h2>
+          <p id="dash-counts">No items recorded yet.</p>
+          <h3>Runtime Capability Separation</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Layer</th><th>Available Features</th></tr></thead>
+              <tbody>
+                <tr><td><strong>GitHub Pages / Browser-Local</strong></td><td>Q/C audio import, SHA-256 hashing, Canvas waveform workspace, zoom/scroll/drag selection, WAV clip export, energy VAD &amp; manual speaker segmentation, manual Devanagari transcription, clue-word search &amp; playback, Q/C side-by-side comparison, FFT spectrogram &amp; client-side LPC F1/F2/F3, biquad audio filters, Multi-Speech V4 CSV worksheets, JSON/CSV/TXT/PNG exports.</td></tr>
+                <tr><td><strong>Windows 11 Local Python Backend</strong></td><td>Faster-Whisper Marathi Devanagari ASR with word-level timestamps, Pyannote.audio neural speaker diarization, SciPy/Matplotlib high-resolution graphs, GoldWave desktop launch, automated Microsoft Word (.docx) report generation, structured Case ZIP packaging.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. IMPORT EVIDENCE -->
+      <div class="view" id="view-import">
+        <div class="grid-2">
+          <div class="card q-border">
+            <h2>Questioned Recording (Q)</h2>
+            <p style="color:var(--text-muted);margin-bottom:8px;">Supported: WAV, MP3, M4A, FLAC (decoded locally without modifying original file).</p>
+            <input type="file" id="file-q" accept="audio/*,.wav,.mp3,.m4a,.flac">
+            <div class="meta-grid" id="meta-q"></div>
+          </div>
+          <div class="card c-border">
+            <h2>Control / Reference Recording (C)</h2>
+            <p style="color:var(--text-muted);margin-bottom:8px;">Supported: WAV, MP3, M4A, FLAC (decoded locally without modifying original file).</p>
+            <input type="file" id="file-c" accept="audio/*,.wav,.mp3,.m4a,.flac">
+            <div class="meta-grid" id="meta-c"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Q WAVEFORM -->
+      <div class="view" id="view-qwave">
+        <div class="card q-border">
+          <h2>Questioned (Q) Waveform Workspace</h2>
+          <div class="controls-row">
+            <button class="btn q-btn" id="btn-play-q">Play</button>
+            <button class="btn" id="btn-pause-q">Pause</button>
+            <button class="btn" id="btn-stop-q">Stop</button>
+            <button class="btn primary" id="btn-playsel-q">Play Selection</button>
+            <button class="btn" id="btn-zoom-in-q">Zoom +</button>
+            <button class="btn" id="btn-zoom-out-q">Zoom -</button>
+            <label>Speed <select id="speed-q"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select></label>
+            <button class="btn" id="btn-exportsel-q">Export Selection WAV</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvas-wave-q" class="waveform-canvas" width="1100" height="220"></canvas></div>
+          <div class="controls-row">
+            <label style="flex:1">Horizontal Scroll <input type="range" id="scroll-q" min="0" max="1" step="0.002" value="0" style="width:100%"></label>
+          </div>
+          <div class="controls-row">
+            <label class="field">Start (s)<input type="number" id="sel-start-q" step="0.001" value="0"></label>
+            <label class="field">End (s)<input type="number" id="sel-end-q" step="0.001" value="0"></label>
+            <div class="meta-box"><div class="k">Selection Duration</div><div class="v" id="sel-dur-q">0.0000 s</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. C WAVEFORM -->
+      <div class="view" id="view-cwave">
+        <div class="card c-border">
+          <h2>Control (C) Waveform Workspace</h2>
+          <div class="controls-row">
+            <button class="btn c-btn" id="btn-play-c">Play</button>
+            <button class="btn" id="btn-pause-c">Pause</button>
+            <button class="btn" id="btn-stop-c">Stop</button>
+            <button class="btn primary" id="btn-playsel-c">Play Selection</button>
+            <button class="btn" id="btn-zoom-in-c">Zoom +</button>
+            <button class="btn" id="btn-zoom-out-c">Zoom -</button>
+            <label>Speed <select id="speed-c"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select></label>
+            <button class="btn" id="btn-exportsel-c">Export Selection WAV</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvas-wave-c" class="waveform-canvas" width="1100" height="220"></canvas></div>
+          <div class="controls-row">
+            <label style="flex:1">Horizontal Scroll <input type="range" id="scroll-c" min="0" max="1" step="0.002" value="0" style="width:100%"></label>
+          </div>
+          <div class="controls-row">
+            <label class="field">Start (s)<input type="number" id="sel-start-c" step="0.001" value="0"></label>
+            <label class="field">End (s)<input type="number" id="sel-end-c" step="0.001" value="0"></label>
+            <div class="meta-box"><div class="k">Selection Duration</div><div class="v" id="sel-dur-c">0.0000 s</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. SPEAKER ANALYSIS -->
+      <div class="view" id="view-speakers">
+        <div class="notice">
+          <strong>Diarization vs. Source Separation:</strong> Speaker diarization identifies <em>who spoke when</em>; it does not isolate overlapping voices into clean original evidence. Verify all boundaries and speaker IDs manually.
+        </div>
+        <div class="grid-2">
+          <div class="card q-border">
+            <h2>Questioned (Q) Speakers</h2>
+            <div class="controls-row">
+              <input type="text" id="input-spk-name-q" value="Q Speaker 1" placeholder="Speaker ID">
+              <button class="btn q-btn" id="btn-add-spk-q">Add Selected Interval</button>
+              <button class="btn primary" id="btn-vad-spk-q">Run Diarization / VAD</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Speaker ID</th><th>Start</th><th>End</th><th>Dur</th><th>Method</th><th>Actions</th></tr></thead><tbody id="tbody-spk-q"></tbody></table></div>
+          </div>
+          <div class="card c-border">
+            <h2>Control (C) Speakers</h2>
+            <div class="controls-row">
+              <input type="text" id="input-spk-name-c" value="C Speaker 1" placeholder="Speaker ID">
+              <button class="btn c-btn" id="btn-add-spk-c">Add Selected Interval</button>
+              <button class="btn primary" id="btn-vad-spk-c">Run Diarization / VAD</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Speaker ID</th><th>Start</th><th>End</th><th>Dur</th><th>Method</th><th>Actions</th></tr></thead><tbody id="tbody-spk-c"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. MARATHI TRANSCRIPTION -->
+      <div class="view" id="view-transcription">
+        <div class="card">
+          <h2>Marathi Speech-to-Text (Devanagari) &amp; Word-Level Timestamps</h2>
+          <div class="controls-row">
+            <label>Backend ASR Model <select id="asr-model-select"><option value="small">small</option><option value="medium" selected>medium (recommended)</option><option value="large-v3">large-v3</option></select></label>
+            <button class="btn q-btn" id="btn-asr-q">Transcribe Q (Backend Faster-Whisper)</button>
+            <button class="btn c-btn" id="btn-asr-c">Transcribe C (Backend Faster-Whisper)</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card q-border">
+            <h2>Questioned (Q) Transcript</h2>
+            <div class="controls-row">
+              <input type="text" id="input-word-spk-q" value="Q Speaker 1" style="width:110px">
+              <input type="text" id="input-word-q" placeholder="मराठी शब्द (e.g. तुम्हाला)">
+              <button class="btn q-btn" id="btn-add-word-q">Add Selected Word</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Speaker</th><th>Word</th><th>Start</th><th>End</th><th>Dur</th><th>Conf</th><th>Actions</th></tr></thead><tbody id="tbody-tr-q"></tbody></table></div>
+          </div>
+          <div class="card c-border">
+            <h2>Control (C) Transcript</h2>
+            <div class="controls-row">
+              <input type="text" id="input-word-spk-c" value="C Speaker 1" style="width:110px">
+              <input type="text" id="input-word-c" placeholder="मराठी शब्द (e.g. तुम्हाला)">
+              <button class="btn c-btn" id="btn-add-word-c">Add Selected Word</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Speaker</th><th>Word</th><th>Start</th><th>End</th><th>Dur</th><th>Conf</th><th>Actions</th></tr></thead><tbody id="tbody-tr-c"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. CLUE-WORD EXTRACTION -->
+      <div class="view" id="view-cluewords">
+        <div class="card">
+          <h2>Marathi Clue-Word Search, Playback &amp; Examiner Verification</h2>
+          <div class="controls-row">
+            <input type="text" id="input-clue-search" placeholder="Enter Marathi clue word (e.g. तुम्हाला, कुठे, काय, आहे, नाही, हो, जा)" style="min-width:320px">
+            <button class="btn primary" id="btn-search-clue">Search Q &amp; C Transcripts</button>
+          </div>
+          <p style="font-size:12px;color:var(--text-muted);">All candidate occurrences start as <strong>Pending</strong> and must be verified audibly by the examiner.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Source</th><th>Speaker</th><th>Clue Word</th><th>Start</th><th>End</th><th>Dur</th><th>Conf/Sim</th><th>Verification</th><th>Observation</th><th>Audio</th></tr></thead>
+              <tbody id="tbody-cluewords"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. Q/C COMPARISON -->
+      <div class="view" id="view-comparison">
+        <div class="card">
+          <h2>Side-by-Side Q &amp; C Clue-Word Comparison</h2>
+          <div class="controls-row">
+            <label class="field">Questioned (Q) Word<select id="comp-select-q" style="min-width:240px"></select></label>
+            <label class="field">Control (C) Word<select id="comp-select-c" style="min-width:240px"></select></label>
+            <button class="btn primary" id="btn-comp-load">Load Pair &amp; Spectrograms</button>
+          </div>
+          <div class="controls-row">
+            <button class="btn q-btn" id="btn-comp-play-q">Play Q</button>
+            <button class="btn c-btn" id="btn-comp-play-c">Play C</button>
+            <button class="btn warn" id="btn-comp-ab">A/B Listen (Q then C)</button>
+            <button class="btn" id="btn-comp-sync">Synchronised Play</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Questioned (Q)</th><th>Control (C)</th></tr></thead><tbody id="comp-summary-table"></tbody></table></div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div class="canvas-wrap"><canvas id="canvas-comp-spec-q" class="spec-canvas" width="540" height="190"></canvas></div>
+            <div class="canvas-wrap"><canvas id="canvas-comp-spec-c" class="spec-canvas" width="540" height="190"></canvas></div>
+          </div>
+          <label class="field" style="margin-top:8px;">Examiner Comparison Observation<textarea id="comp-obs" placeholder="Record phonetic/auditory similarities, differences, and channel effects..."></textarea></label>
+          <button class="btn primary" id="btn-comp-save" style="margin-top:8px;">Save Comparison to Report</button>
+        </div>
+      </div>
+
+      <!-- 9. FORMANT ANALYSIS -->
+      <div class="view" id="view-formants">
+        <div class="notice">
+          <strong>Forensic Formant Caution:</strong> Compare only equivalent phonetic/vowel contexts. Gender presets are non-binding defaults. Never claim definitive speaker identity from F1/F2/F3 alone.
+        </div>
+        <div class="card">
+          <h2>F1, F2 &amp; F3 LPC Formant Analysis (Active Q &amp; C Selections)</h2>
+          <div class="controls-row">
+            <label class="field">Reference Preset<select id="fmt-preset"><option value="male">Male Default (5000 Hz)</option><option value="female">Female Default (5500 Hz)</option></select></label>
+            <label class="field">Analysis SR (Hz)<input type="number" id="fmt-sr" value="10000" style="width:90px"></label>
+            <label class="field">Pre-emphasis<input type="number" id="fmt-pre" step="0.01" value="0.97" style="width:75px"></label>
+            <label class="field">LPC Order<input type="number" id="fmt-order" value="12" style="width:70px"></label>
+            <label class="field">Frame (ms)<input type="number" id="fmt-win" value="25" style="width:70px"></label>
+            <label class="field">Shift (ms)<input type="number" id="fmt-shift" value="10" style="width:70px"></label>
+            <label class="field">Max Formant (Hz)<input type="number" id="fmt-max" value="5000" style="width:90px"></label>
+            <label class="field">Word / Vowel Label<input type="text" id="fmt-label" placeholder="e.g. तुम्हाला /a/"></label>
+            <button class="btn primary" id="btn-run-formants">Run LPC F1/F2/F3 Analysis</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Parameter</th><th>Questioned (Q) Median</th><th>Control (C) Median</th><th>Difference (Q - C)</th></tr></thead>
+              <tbody id="tbody-formants"></tbody>
+            </table>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div><h3>Q Spectrogram + Formant Tracks (F1 Cyan, F2 Green, F3 Yellow)</h3><div class="canvas-wrap"><canvas id="canvas-fmt-spec-q" class="spec-canvas" width="540" height="220"></canvas></div></div>
+            <div><h3>C Spectrogram + Formant Tracks (F1 Cyan, F2 Green, F3 Yellow)</h3><div class="canvas-wrap"><canvas id="canvas-fmt-spec-c" class="spec-canvas" width="540" height="220"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. AUDIO PROCESSING -->
+      <div class="view" id="view-processing">
+        <div class="card">
+          <h2>Optional Audio Enhancement &amp; Preprocessing (Non-Destructive)</h2>
+          <p style="color:var(--text-muted);margin-bottom:10px;">Every processed output is stored separately as <code>PROCESSED_*</code> and logged. Original evidence is never overwritten.</p>
+          <div class="controls-row">
+            <label class="field">Target<select id="proc-role"><option value="Q">Questioned (Q)</option><option value="C">Control (C)</option></select></label>
+            <label class="field">Operation<select id="proc-op"><option value="highpass">High-Pass Filter</option><option value="lowpass">Low-Pass Filter</option><option value="bandpass">Band-Pass Filter</option><option value="normalize">Peak Normalisation</option><option value="mono">Stereo-to-Mono</option></select></label>
+            <label class="field">Cutoff (Hz)<input type="number" id="proc-cutoff" value="120" style="width:85px"></label>
+            <label class="field">BP Low (Hz)<input type="number" id="proc-low" value="300" style="width:85px"></label>
+            <label class="field">BP High (Hz)<input type="number" id="proc-high" value="3400" style="width:85px"></label>
+            <label class="field">Norm (dBFS)<input type="number" id="proc-dbfs" value="-3" style="width:80px"></label>
+            <button class="btn primary" id="btn-apply-proc">Apply (Create Processed Copy)</button>
+          </div>
+          <div class="controls-row">
+            <button class="btn" id="btn-play-orig-proc">Play Original</button>
+            <button class="btn warn" id="btn-play-mod-proc">Play Processed</button>
+            <button class="btn" id="btn-export-mod-proc">Export Processed WAV</button>
+          </div>
+          <p id="proc-status" style="color:var(--accent);"></p>
+        </div>
+      </div>
+
+      <!-- 11. GOLDWAVE -->
+      <div class="view" id="view-goldwave">
+        <div class="card">
+          <h2>Optional GoldWave Integration (Windows 11)</h2>
+          <div class="controls-row">
+            <label class="field" style="flex:1">GoldWave Executable Path (optional manual override)<input type="text" id="gw-path" placeholder="C:\Program Files\GoldWave\GoldWave.exe"></label>
+            <label class="field">Export Selection From<select id="gw-role"><option value="Q">Questioned (Q)</option><option value="C">Control (C)</option></select></label>
+            <button class="btn primary" id="btn-gw-open">Export WAV &amp; Open in GoldWave</button>
+          </div>
+          <p id="gw-status" style="color:var(--text-muted);margin-top:8px;">Requires the local Windows 11 Python backend. If GoldWave is not installed, export WAV clips from the Waveform or Clue-Word views.</p>
+        </div>
+      </div>
+
+      <!-- 12. MULTI-SPEECH V4 -->
+      <div class="view" id="view-multispeech">
+        <div class="card">
+          <h2>PENTAX Multi-Speech V4 Forensic Workflow</h2>
+          <div class="notice info">
+            PENTAX Multi-Speech V4 does not provide a public automation API. This module prepares standardized 16-bit PCM WAV clips and CSV measurement worksheets for manual verification inside Multi-Speech V4.
+          </div>
+          <ol style="margin-left:20px;margin-bottom:12px;color:var(--text-primary);">
+            <li>Export verified Q and C clue-word clips as 16-bit PCM WAV from the Clue-Word Extraction tab.</li>
+            <li>Download the Multi-Speech V4 CSV measurement worksheet below.</li>
+            <li>Open Q clip in Window A and C clip in Window B of PENTAX Multi-Speech V4.</li>
+            <li>Measure steady-state vowel F1, F2, F3 using matching LPC order and record verified values in the CSV worksheet.</li>
+          </ol>
+          <button class="btn primary" id="btn-msv4-csv">Download Multi-Speech V4 CSV Worksheet</button>
+        </div>
+      </div>
+
+      <!-- 13. EXAMINATION NOTES -->
+      <div class="view" id="view-notes">
+        <div class="card">
+          <h2>Forensic Examination Notes &amp; Case Information</h2>
+          <div class="grid-3">
+            <label class="field">Case Number<input type="text" id="note-case" value="Case_2026_001"></label>
+            <label class="field">Police Station<input type="text" id="note-ps" placeholder="Police Station Name"></label>
+            <label class="field">Crime / FIR Number<input type="text" id="note-crime" placeholder="CR No. / Year"></label>
+            <label class="field">Examiner Name<input type="text" id="note-examiner" placeholder="Forensic Audio Examiner"></label>
+            <label class="field">Examination Date<input type="date" id="note-date"></label>
+            <label class="field">Exhibit Number(s)<input type="text" id="note-exhibit" value="Q1 / C1"></label>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <label class="field">Similarities Observed<textarea id="note-sim"></textarea></label>
+            <label class="field">Differences Observed<textarea id="note-diff"></textarea></label>
+            <label class="field">Unclear Portions<textarea id="note-unclear"></textarea></label>
+            <label class="field">Recording-Channel &amp; Methodological Limitations<textarea id="note-limits">ASR, automatic diarization, source separation, and LPC formant tracking are affected by noise, channel bandwidth, and overlapping speech. Formant measurements alone cannot establish speaker identity.</textarea></label>
+          </div>
+          <label class="field" style="margin-top:10px;">Conclusion (Examiner Completion Only)<textarea id="note-conclusion" placeholder="To be drafted and signed by the forensic examiner..."></textarea></label>
+          <button class="btn primary" id="btn-save-notes" style="margin-top:10px;">Save Examination Notes</button>
+        </div>
+      </div>
+
+      <!-- 14. GENERATE REPORT -->
+      <div class="view" id="view-report">
+        <div class="card">
+          <h2>Microsoft Word (.docx) Forensic Report Generator</h2>
+          <div class="controls-row">
+            <button class="btn" id="btn-preview-report">Preview Report Data</button>
+            <button class="btn primary" id="btn-gen-docx">Generate &amp; Download DOCX Report (Backend)</button>
+          </div>
+          <pre id="report-preview" style="background:#070b14;border:1px solid var(--border);padding:12px;border-radius:6px;max-height:420px;overflow:auto;font-size:12px;color:#cbd5e1;">Click "Preview Report Data" to inspect exact values before generating the Word document.</pre>
+        </div>
+      </div>
+
+      <!-- 15. EXPORT CASE -->
+      <div class="view" id="view-export">
+        <div class="card">
+          <h2>Export Case Data, Graphs &amp; Worksheets</h2>
+          <p style="color:var(--text-muted);margin-bottom:10px;">Original evidence files are excluded from exports by default to preserve chain-of-custody policy.</p>
+          <div class="controls-row">
+            <button class="btn primary" id="btn-exp-json">Export JSON Case Data</button>
+            <button class="btn" id="btn-exp-cw-csv">Export CSV Clue-Word Table</button>
+            <button class="btn" id="btn-exp-fmt-csv">Export CSV Formant Table</button>
+            <button class="btn" id="btn-exp-txt">Export TXT Examination Notes</button>
+            <button class="btn q-btn" id="btn-exp-png-q">Export Q Waveform PNG</button>
+            <button class="btn c-btn" id="btn-exp-png-c">Export C Waveform PNG</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

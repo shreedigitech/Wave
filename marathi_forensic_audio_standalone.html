@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marathi Forensic Audio Examination &amp; Waveform Analysis System</title>
+  <style>
+:root {
+  --bg-main: #0b1120;
+  --bg-panel: #111827;
+  --bg-card: #162033;
+  --bg-input: #0f172a;
+  --border: #24324a;
+  --text-primary: #e2e8f0;
+  --text-muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-dim: #0284c7;
+  --q-color: #38bdf8;
+  --c-color: #34d399;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --ok: #22c55e;
+  --font-sans: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar Navigation */
+.sidebar {
+  width: 245px;
+  min-width: 245px;
+  background: #080d1a;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 10px;
+  overflow-y: auto;
+}
+
+.brand {
+  padding: 8px 10px 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.brand h1 {
+  font-size: 14px;
+  color: var(--accent);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.brand p {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+.nav-item:hover {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+.nav-item.active {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Main Workspace */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.topbar {
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.topbar-title { font-size: 16px; font-weight: 600; }
+.status-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.badge {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+.badge.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+.badge.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+.badge.q { border-color: rgba(56, 189, 248, 0.45); color: var(--q-color); }
+.badge.c { border-color: rgba(52, 211, 153, 0.45); color: var(--c-color); }
+
+.content {
+  padding: 18px 22px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.view { display: none; }
+.view.active { display: block; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.card h2 {
+  font-size: 15px;
+  margin-bottom: 10px;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.card h3 { font-size: 13px; color: var(--accent); margin: 10px 0 6px; }
+.card.q-border { border-top: 3px solid var(--q-color); }
+.card.c-border { border-top: 3px solid var(--c-color); }
+
+/* Controls & Inputs */
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+button.btn {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+button.btn:hover { border-color: var(--accent); color: #fff; }
+button.btn.primary { background: var(--accent-dim); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.btn.q-btn { background: rgba(56, 189, 248, 0.16); border-color: var(--q-color); color: var(--q-color); }
+button.btn.c-btn { background: rgba(52, 211, 153, 0.16); border-color: var(--c-color); color: var(--c-color); }
+button.btn.warn { background: rgba(245, 158, 11, 0.16); border-color: var(--warn); color: #fcd34d; }
+button.btn.danger { background: rgba(239, 68, 68, 0.16); border-color: var(--danger); color: #fca5a5; }
+button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 9px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+}
+textarea { width: 100%; min-height: 76px; resize: vertical; }
+label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+
+/* Waveform & Spectrogram Canvas */
+.canvas-wrap {
+  background: #070b14;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 10px;
+}
+canvas.waveform-canvas, canvas.spec-canvas {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.meta-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 7px 10px;
+}
+.meta-box .k { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+.meta-box .v { font-size: 13px; font-family: var(--font-mono); color: var(--text-primary); word-break: break-all; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+th { background: #0f172a; color: var(--accent); font-weight: 600; }
+tr:nth-child(even) td { background: rgba(15, 23, 42, 0.45); }
+
+.notice {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fde68a;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  margin-bottom: 12px;
+}
+.notice.info {
+  background: rgba(56, 189, 248, 0.08);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+}
+
+.hash-code { font-family: var(--font-mono); font-size: 11px; color: #93c5fd; word-break: break-all; }
+.pill-pending { color: #fcd34d; font-weight: 600; }
+.pill-verified { color: #4ade80; font-weight: 600; }
+.pill-rejected { color: #f87171; font-weight: 600; }
+
+@media (max-width: 900px) {
+  body { flex-direction: column; }
+  .sidebar { width: 100%; min-width: 100%; flex-direction: row; flex-wrap: wrap; gap: 4px; }
+  .brand { width: 100%; }
+  .nav-item { width: auto; }
+}
+
+</style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Forensic Audio Lab</h1>
+      <p>Marathi Voice &amp; Waveform System v1.0</p>
+    </div>
+    <button class="nav-item active" data-view="dashboard">1. Dashboard</button>
+    <button class="nav-item" data-view="import">2. Import Evidence</button>
+    <button class="nav-item" data-view="qwave">3. Q Waveform</button>
+    <button class="nav-item" data-view="cwave">4. C Waveform</button>
+    <button class="nav-item" data-view="speakers">5. Speaker Analysis</button>
+    <button class="nav-item" data-view="transcription">6. Marathi Transcription</button>
+    <button class="nav-item" data-view="cluewords">7. Clue-Word Extraction</button>
+    <button class="nav-item" data-view="comparison">8. Q/C Comparison</button>
+    <button class="nav-item" data-view="formants">9. Formant Analysis (F1-F3)</button>
+    <button class="nav-item" data-view="processing">10. Audio Processing</button>
+    <button class="nav-item" data-view="goldwave">11. GoldWave</button>
+    <button class="nav-item" data-view="multispeech">12. Multi-Speech V4</button>
+    <button class="nav-item" data-view="notes">13. Examination Notes</button>
+    <button class="nav-item" data-view="report">14. Generate Report</button>
+    <button class="nav-item" data-view="export">15. Export Case</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="topbar-view-title">1. Dashboard</div>
+      <div class="status-badges">
+        <span class="badge q" id="badge-q">Q: Not Loaded</span>
+        <span class="badge c" id="badge-c">C: Not Loaded</span>
+        <span class="badge warn" id="badge-backend">Checking Backend...</span>
+        <button class="btn" id="btn-check-backend">Reconnect Backend</button>
+      </div>
+    </header>
+
+    <section class="content">
+      <!-- 1. DASHBOARD -->
+      <div class="view active" id="view-dashboard">
+        <div class="notice info">
+          <strong>Forensic Integrity Notice:</strong> Original Questioned (Q) and Control (C) audio files are never modified. SHA-256 hashes are computed on import. This tool assists forensic examination and never generates automatic speaker-identification conclusions.
+        </div>
+        <div class="grid-3">
+          <div class="card"><h2>Active Case</h2><div id="dash-case" class="hash-code">Case_2026_001</div></div>
+          <div class="card q-border"><h2>Questioned (Q) SHA-256</h2><div id="dash-q-hash" class="hash-code">Not imported</div></div>
+          <div class="card c-border"><h2>Control (C) SHA-256</h2><div id="dash-c-hash" class="hash-code">Not imported</div></div>
+        </div>
+        <div class="card">
+          <h2>Examination Progress</h2>
+          <p id="dash-counts">No items recorded yet.</p>
+          <h3>Runtime Capability Separation</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Layer</th><th>Available Features</th></tr></thead>
+              <tbody>
+                <tr><td><strong>GitHub Pages / Browser-Local</strong></td><td>Q/C audio import, SHA-256 hashing, Canvas waveform workspace, zoom/scroll/drag selection, WAV clip export, energy VAD &amp; manual speaker segmentation, manual Devanagari transcription, clue-word search &amp; playback, Q/C side-by-side comparison, FFT spectrogram &amp; client-side LPC F1/F2/F3, biquad audio filters, Multi-Speech V4 CSV worksheets, JSON/CSV/TXT/PNG exports.</td></tr>
+                <tr><td><strong>Windows 11 Local Python Backend</strong></td><td>Faster-Whisper Marathi Devanagari ASR with word-level timestamps, Pyannote.audio neural speaker diarization, SciPy/Matplotlib high-resolution graphs, GoldWave desktop launch, automated Microsoft Word (.docx) report generation, structured Case ZIP packaging.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. IMPORT EVIDENCE -->
+      <div class="view" id="view-import">
+        <div class="grid-2">
+          <div class="card q-border">
+            <h2>Questioned Recording (Q)</h2>
+            <p style="color:var(--text-muted);margin-bottom:8px;">Supported: WAV, MP3, M4A, FLAC (decoded locally without modifying original file).</p>
+            <input type="file" id="file-q" accept="audio/*,.wav,.mp3,.m4a,.flac">
+            <div class="meta-grid" id="meta-q"></div>
+          </div>
+          <div class="card c-border">
+            <h2>Control / Reference Recording (C)</h2>
+            <p style="color:var(--text-muted);margin-bottom:8px;">Supported: WAV, MP3, M4A, FLAC (decoded locally without modifying original file).</p>
+            <input type="file" id="file-c" accept="audio/*,.wav,.mp3,.m4a,.flac">
+            <div class="meta-grid" id="meta-c"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Q WAVEFORM -->
+      <div class="view" id="view-qwave">
+        <div class="card q-border">
+          <h2>Questioned (Q) Waveform Workspace</h2>
+          <div class="controls-row">
+            <button class="btn q-btn" id="btn-play-q">Play</button>
+            <button class="btn" id="btn-pause-q">Pause</button>
+            <button class="btn" id="btn-stop-q">Stop</button>
+            <button class="btn primary" id="btn-playsel-q">Play Selection</button>
+            <button class="btn" id="btn-zoom-in-q">Zoom +</button>
+            <button class="btn" id="btn-zoom-out-q">Zoom -</button>
+            <label>Speed <select id="speed-q"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select></label>
+            <button class="btn" id="btn-exportsel-q">Export Selection WAV</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvas-wave-q" class="waveform-canvas" width="1100" height="220"></canvas></div>
+          <div class="controls-row">
+            <label style="flex:1">Horizontal Scroll <input type="range" id="scroll-q" min="0" max="1" step="0.002" value="0" style="width:100%"></label>
+          </div>
+          <div class="controls-row">
+            <label class="field">Start (s)<input type="number" id="sel-start-q" step="0.001" value="0"></label>
+            <label class="field">End (s)<input type="number" id="sel-end-q" step="0.001" value="0"></label>
+            <div class="meta-box"><div class="k">Selection Duration</div><div class="v" id="sel-dur-q">0.0000 s</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. C WAVEFORM -->
+      <div class="view" id="view-cwave">
+        <div class="card c-border">
+          <h2>Control (C) Waveform Workspace</h2>
+          <div class="controls-row">
+            <button class="btn c-btn" id="btn-play-c">Play</button>
+            <button class="btn" id="btn-pause-c">Pause</button>
+            <button class="btn" id="btn-stop-c">Stop</button>
+            <button class="btn primary" id="btn-playsel-c">Play Selection</button>
+            <button class="btn" id="btn-zoom-in-c">Zoom +</button>
+            <button class="btn" id="btn-zoom-out-c">Zoom -</button>
+            <label>Speed <select id="speed-c"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select></label>
+            <button class="btn" id="btn-exportsel-c">Export Selection WAV</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvas-wave-c" class="waveform-canvas" width="1100" height="220"></canvas></div>
+          <div class="controls-row">
+            <label style="flex:1">Horizontal Scroll <input type="range" id="scroll-c" min="0" max="1" step="0.002" value="0" style="width:100%"></label>
+          </div>
+          <div class="controls-row">
+            <label class="field">Start (s)<input type="number" id="sel-start-c" step="0.001" value="0"></label>
+            <label class="field">End (s)<input type="number" id="sel-end-c" step="0.001" value="0"></label>
+            <div class="meta-box"><div class="k">Selection Duration</div><div class="v" id="sel-dur-c">0.0000 s</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. SPEAKER ANALYSIS -->
+      <div class="view" id="view-speakers">
+        <div class="notice">
+          <strong>Diarization vs. Source Separation:</strong> Speaker diarization identifies <em>who spoke when</em>; it does not isolate overlapping voices into clean original evidence. Verify all boundaries and speaker IDs manually.
+        </div>
+        <div class="grid-2">
+          <div class="card q-border">
+            <h2>Questioned (Q) Speakers</h2>
+            <div class="controls-row">
+              <input type="text" id="input-spk-name-q" value="Q Speaker 1" placeholder="Speaker ID">
+              <button class="btn q-btn" id="btn-add-spk-q">Add Selected Interval</button>
+              <button class="btn primary" id="btn-vad-spk-q">Run Diarization / VAD</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Speaker ID</th><th>Start</th><th>End</th><th>Dur</th><th>Method</th><th>Actions</th></tr></thead><tbody id="tbody-spk-q"></tbody></table></div>
+          </div>
+          <div class="card c-border">
+            <h2>Control (C) Speakers</h2>
+            <div class="controls-row">
+              <input type="text" id="input-spk-name-c" value="C Speaker 1" placeholder="Speaker ID">
+              <button class="btn c-btn" id="btn-add-spk-c">Add Selected Interval</button>
+              <button class="btn primary" id="btn-vad-spk-c">Run Diarization / VAD</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Speaker ID</th><th>Start</th><th>End</th><th>Dur</th><th>Method</th><th>Actions</th></tr></thead><tbody id="tbody-spk-c"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. MARATHI TRANSCRIPTION -->
+      <div class="view" id="view-transcription">
+        <div class="card">
+          <h2>Marathi Speech-to-Text (Devanagari) &amp; Word-Level Timestamps</h2>
+          <div class="controls-row">
+            <label>Backend ASR Model <select id="asr-model-select"><option value="small">small</option><option value="medium" selected>medium (recommended)</option><option value="large-v3">large-v3</option></select></label>
+            <button class="btn q-btn" id="btn-asr-q">Transcribe Q (Backend Faster-Whisper)</button>
+            <button class="btn c-btn" id="btn-asr-c">Transcribe C (Backend Faster-Whisper)</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card q-border">
+            <h2>Questioned (Q) Transcript</h2>
+            <div class="controls-row">
+              <input type="text" id="input-word-spk-q" value="Q Speaker 1" style="width:110px">
+              <input type="text" id="input-word-q" placeholder="मराठी शब्द (e.g. तुम्हाला)">
+              <button class="btn q-btn" id="btn-add-word-q">Add Selected Word</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Speaker</th><th>Word</th><th>Start</th><th>End</th><th>Dur</th><th>Conf</th><th>Actions</th></tr></thead><tbody id="tbody-tr-q"></tbody></table></div>
+          </div>
+          <div class="card c-border">
+            <h2>Control (C) Transcript</h2>
+            <div class="controls-row">
+              <input type="text" id="input-word-spk-c" value="C Speaker 1" style="width:110px">
+              <input type="text" id="input-word-c" placeholder="मराठी शब्द (e.g. तुम्हाला)">
+              <button class="btn c-btn" id="btn-add-word-c">Add Selected Word</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Speaker</th><th>Word</th><th>Start</th><th>End</th><th>Dur</th><th>Conf</th><th>Actions</th></tr></thead><tbody id="tbody-tr-c"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. CLUE-WORD EXTRACTION -->
+      <div class="view" id="view-cluewords">
+        <div class="card">
+          <h2>Marathi Clue-Word Search, Playback &amp; Examiner Verification</h2>
+          <div class="controls-row">
+            <input type="text" id="input-clue-search" placeholder="Enter Marathi clue word (e.g. तुम्हाला, कुठे, काय, आहे, नाही, हो, जा)" style="min-width:320px">
+            <button class="btn primary" id="btn-search-clue">Search Q &amp; C Transcripts</button>
+          </div>
+          <p style="font-size:12px;color:var(--text-muted);">All candidate occurrences start as <strong>Pending</strong> and must be verified audibly by the examiner.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Source</th><th>Speaker</th><th>Clue Word</th><th>Start</th><th>End</th><th>Dur</th><th>Conf/Sim</th><th>Verification</th><th>Observation</th><th>Audio</th></tr></thead>
+              <tbody id="tbody-cluewords"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. Q/C COMPARISON -->
+      <div class="view" id="view-comparison">
+        <div class="card">
+          <h2>Side-by-Side Q &amp; C Clue-Word Comparison</h2>
+          <div class="controls-row">
+            <label class="field">Questioned (Q) Word<select id="comp-select-q" style="min-width:240px"></select></label>
+            <label class="field">Control (C) Word<select id="comp-select-c" style="min-width:240px"></select></label>
+            <button class="btn primary" id="btn-comp-load">Load Pair &amp; Spectrograms</button>
+          </div>
+          <div class="controls-row">
+            <button class="btn q-btn" id="btn-comp-play-q">Play Q</button>
+            <button class="btn c-btn" id="btn-comp-play-c">Play C</button>
+            <button class="btn warn" id="btn-comp-ab">A/B Listen (Q then C)</button>
+            <button class="btn" id="btn-comp-sync">Synchronised Play</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Questioned (Q)</th><th>Control (C)</th></tr></thead><tbody id="comp-summary-table"></tbody></table></div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div class="canvas-wrap"><canvas id="canvas-comp-spec-q" class="spec-canvas" width="540" height="190"></canvas></div>
+            <div class="canvas-wrap"><canvas id="canvas-comp-spec-c" class="spec-canvas" width="540" height="190"></canvas></div>
+          </div>
+          <label class="field" style="margin-top:8px;">Examiner Comparison Observation<textarea id="comp-obs" placeholder="Record phonetic/auditory similarities, differences, and channel effects..."></textarea></label>
+          <button class="btn primary" id="btn-comp-save" style="margin-top:8px;">Save Comparison to Report</button>
+        </div>
+      </div>
+
+      <!-- 9. FORMANT ANALYSIS -->
+      <div class="view" id="view-formants">
+        <div class="notice">
+          <strong>Forensic Formant Caution:</strong> Compare only equivalent phonetic/vowel contexts. Gender presets are non-binding defaults. Never claim definitive speaker identity from F1/F2/F3 alone.
+        </div>
+        <div class="card">
+          <h2>F1, F2 &amp; F3 LPC Formant Analysis (Active Q &amp; C Selections)</h2>
+          <div class="controls-row">
+            <label class="field">Reference Preset<select id="fmt-preset"><option value="male">Male Default (5000 Hz)</option><option value="female">Female Default (5500 Hz)</option></select></label>
+            <label class="field">Analysis SR (Hz)<input type="number" id="fmt-sr" value="10000" style="width:90px"></label>
+            <label class="field">Pre-emphasis<input type="number" id="fmt-pre" step="0.01" value="0.97" style="width:75px"></label>
+            <label class="field">LPC Order<input type="number" id="fmt-order" value="12" style="width:70px"></label>
+            <label class="field">Frame (ms)<input type="number" id="fmt-win" value="25" style="width:70px"></label>
+            <label class="field">Shift (ms)<input type="number" id="fmt-shift" value="10" style="width:70px"></label>
+            <label class="field">Max Formant (Hz)<input type="number" id="fmt-max" value="5000" style="width:90px"></label>
+            <label class="field">Word / Vowel Label<input type="text" id="fmt-label" placeholder="e.g. तुम्हाला /a/"></label>
+            <button class="btn primary" id="btn-run-formants">Run LPC F1/F2/F3 Analysis</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Parameter</th><th>Questioned (Q) Median</th><th>Control (C) Median</th><th>Difference (Q - C)</th></tr></thead>
+              <tbody id="tbody-formants"></tbody>
+            </table>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div><h3>Q Spectrogram + Formant Tracks (F1 Cyan, F2 Green, F3 Yellow)</h3><div class="canvas-wrap"><canvas id="canvas-fmt-spec-q" class="spec-canvas" width="540" height="220"></canvas></div></div>
+            <div><h3>C Spectrogram + Formant Tracks (F1 Cyan, F2 Green, F3 Yellow)</h3><div class="canvas-wrap"><canvas id="canvas-fmt-spec-c" class="spec-canvas" width="540" height="220"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. AUDIO PROCESSING -->
+      <div class="view" id="view-processing">
+        <div class="card">
+          <h2>Optional Audio Enhancement &amp; Preprocessing (Non-Destructive)</h2>
+          <p style="color:var(--text-muted);margin-bottom:10px;">Every processed output is stored separately as <code>PROCESSED_*</code> and logged. Original evidence is never overwritten.</p>
+          <div class="controls-row">
+            <label class="field">Target<select id="proc-role"><option value="Q">Questioned (Q)</option><option value="C">Control (C)</option></select></label>
+            <label class="field">Operation<select id="proc-op"><option value="highpass">High-Pass Filter</option><option value="lowpass">Low-Pass Filter</option><option value="bandpass">Band-Pass Filter</option><option value="normalize">Peak Normalisation</option><option value="mono">Stereo-to-Mono</option></select></label>
+            <label class="field">Cutoff (Hz)<input type="number" id="proc-cutoff" value="120" style="width:85px"></label>
+            <label class="field">BP Low (Hz)<input type="number" id="proc-low" value="300" style="width:85px"></label>
+            <label class="field">BP High (Hz)<input type="number" id="proc-high" value="3400" style="width:85px"></label>
+            <label class="field">Norm (dBFS)<input type="number" id="proc-dbfs" value="-3" style="width:80px"></label>
+            <button class="btn primary" id="btn-apply-proc">Apply (Create Processed Copy)</button>
+          </div>
+          <div class="controls-row">
+            <button class="btn" id="btn-play-orig-proc">Play Original</button>
+            <button class="btn warn" id="btn-play-mod-proc">Play Processed</button>
+            <button class="btn" id="btn-export-mod-proc">Export Processed WAV</button>
+          </div>
+          <p id="proc-status" style="color:var(--accent);"></p>
+        </div>
+      </div>
+
+      <!-- 11. GOLDWAVE -->
+      <div class="view" id="view-goldwave">
+        <div class="card">
+          <h2>Optional GoldWave Integration (Windows 11)</h2>
+          <div class="controls-row">
+            <label class="field" style="flex:1">GoldWave Executable Path (optional manual override)<input type="text" id="gw-path" placeholder="C:\Program Files\GoldWave\GoldWave.exe"></label>
+            <label class="field">Export Selection From<select id="gw-role"><option value="Q">Questioned (Q)</option><option value="C">Control (C)</option></select></label>
+            <button class="btn primary" id="btn-gw-open">Export WAV &amp; Open in GoldWave</button>
+          </div>
+          <p id="gw-status" style="color:var(--text-muted);margin-top:8px;">Requires the local Windows 11 Python backend. If GoldWave is not installed, export WAV clips from the Waveform or Clue-Word views.</p>
+        </div>
+      </div>
+
+      <!-- 12. MULTI-SPEECH V4 -->
+      <div class="view" id="view-multispeech">
+        <div class="card">
+          <h2>PENTAX Multi-Speech V4 Forensic Workflow</h2>
+          <div class="notice info">
+            PENTAX Multi-Speech V4 does not provide a public automation API. This module prepares standardized 16-bit PCM WAV clips and CSV measurement worksheets for manual verification inside Multi-Speech V4.
+          </div>
+          <ol style="margin-left:20px;margin-bottom:12px;color:var(--text-primary);">
+            <li>Export verified Q and C clue-word clips as 16-bit PCM WAV from the Clue-Word Extraction tab.</li>
+            <li>Download the Multi-Speech V4 CSV measurement worksheet below.</li>
+            <li>Open Q clip in Window A and C clip in Window B of PENTAX Multi-Speech V4.</li>
+            <li>Measure steady-state vowel F1, F2, F3 using matching LPC order and record verified values in the CSV worksheet.</li>
+          </ol>
+          <button class="btn primary" id="btn-msv4-csv">Download Multi-Speech V4 CSV Worksheet</button>
+        </div>
+      </div>
+
+      <!-- 13. EXAMINATION NOTES -->
+      <div class="view" id="view-notes">
+        <div class="card">
+          <h2>Forensic Examination Notes &amp; Case Information</h2>
+          <div class="grid-3">
+            <label class="field">Case Number<input type="text" id="note-case" value="Case_2026_001"></label>
+            <label class="field">Police Station<input type="text" id="note-ps" placeholder="Police Station Name"></label>
+            <label class="field">Crime / FIR Number<input type="text" id="note-crime" placeholder="CR No. / Year"></label>
+            <label class="field">Examiner Name<input type="text" id="note-examiner" placeholder="Forensic Audio Examiner"></label>
+            <label class="field">Examination Date<input type="date" id="note-date"></label>
+            <label class="field">Exhibit Number(s)<input type="text" id="note-exhibit" value="Q1 / C1"></label>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <label class="field">Similarities Observed<textarea id="note-sim"></textarea></label>
+            <label class="field">Differences Observed<textarea id="note-diff"></textarea></label>
+            <label class="field">Unclear Portions<textarea id="note-unclear"></textarea></label>
+            <label class="field">Recording-Channel &amp; Methodological Limitations<textarea id="note-limits">ASR, automatic diarization, source separation, and LPC formant tracking are affected by noise, channel bandwidth, and overlapping speech. Formant measurements alone cannot establish speaker identity.</textarea></label>
+          </div>
+          <label class="field" style="margin-top:10px;">Conclusion (Examiner Completion Only)<textarea id="note-conclusion" placeholder="To be drafted and signed by the forensic examiner..."></textarea></label>
+          <button class="btn primary" id="btn-save-notes" style="margin-top:10px;">Save Examination Notes</button>
+        </div>
+      </div>
+
+      <!-- 14. GENERATE REPORT -->
+      <div class="view" id="view-report">
+        <div class="card">
+          <h2>Microsoft Word (.docx) Forensic Report Generator</h2>
+          <div class="controls-row">
+            <button class="btn" id="btn-preview-report">Preview Report Data</button>
+            <button class="btn primary" id="btn-gen-docx">Generate &amp; Download DOCX Report (Backend)</button>
+          </div>
+          <pre id="report-preview" style="background:#070b14;border:1px solid var(--border);padding:12px;border-radius:6px;max-height:420px;overflow:auto;font-size:12px;color:#cbd5e1;">Click "Preview Report Data" to inspect exact values before generating the Word document.</pre>
+        </div>
+      </div>
+
+      <!-- 15. EXPORT CASE -->
+      <div class="view" id="view-export">
+        <div class="card">
+          <h2>Export Case Data, Graphs &amp; Worksheets</h2>
+          <p style="color:var(--text-muted);margin-bottom:10px;">Original evidence files are excluded from exports by default to preserve chain-of-custody policy.</p>
+          <div class="controls-row">
+            <button class="btn primary" id="btn-exp-json">Export JSON Case Data</button>
+            <button class="btn" id="btn-exp-cw-csv">Export CSV Clue-Word Table</button>
+            <button class="btn" id="btn-exp-fmt-csv">Export CSV Formant Table</button>
+            <button class="btn" id="btn-exp-txt">Export TXT Examination Notes</button>
+            <button class="btn q-btn" id="btn-exp-png-q">Export Q Waveform PNG</button>
+            <button class="btn c-btn" id="btn-exp-png-c">Export C Waveform PNG</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+// === state.js ===
+/**
+ * Forensic Case State Store & Immutable Evidence / Audit Log Manager.
+ */
+const AppState = {
+  backendUrl: "http://127.0.0.1:8000",
+  backendOnline: false,
+  backendCapabilities: {},
+
+  caseMeta: {
+    case_number: "Case_2026_001",
+    police_station: "",
+    crime_number: "",
+    examiner_name: "",
+    examination_date: new Date().toISOString().slice(0, 10),
+    exhibit_number: "Q1 / C1",
+  },
+
+  // Original evidence buffers are never overwritten.
+  evidence: {
+    Q: null, // { file, filename, fileSize, sha256, audioBuffer, sampleRate, channels, duration, bitDepthEstimate }
+    C: null,
+  },
+
+  // Optional processed buffers (clearly labeled as PROCESSED_AUDIO)
+  processed: {
+    Q: null, // { audioBuffer, label, params }
+    C: null,
+  },
+
+  // Active selection intervals on Q and C waveforms
+  selection: {
+    Q: { start: 0, end: 0 },
+    C: { start: 0, end: 0 },
+  },
+
+  segments: { Q: [], C: [] },
+  transcript: { Q: [], C: [] },
+  clueWords: [],       // Candidate objects across Q and C
+  qcComparisons: [],   // Paired Q/C clue-word comparison entries
+  formantResults: [],  // Saved Q/C formant comparison tables
+
+  notes: {
+    objective: "Forensic audio examination and voice comparison of Questioned (Q) and Control (C) Marathi speech recordings.",
+    similarities: "",
+    differences: "",
+    unclear_portions: "",
+    limitations: "Automatic ASR, diarization, and LPC formant tracking are affected by noise, channel bandwidth (e.g., telephone 300-3400 Hz), and overlapping speech. Formant measurements alone cannot establish definitive speaker identity.",
+    conclusion: "",
+  },
+
+  auditLog: [],
+};
+
+function logAudit(operation, target, parameters = {}, outputLabel = "ANALYSIS") {
+  AppState.auditLog.push({
+    timestamp_utc: new Date().toISOString(),
+    operation,
+    target,
+    parameters,
+    output_label: outputLabel,
+  });
+}
+
+
+// === dsp.js ===
+/**
+ * Client-Side Forensic DSP Engine (Web Audio API + Pure JS Signal Processing).
+ * - Real SHA-256 hashing via Web Crypto API
+ * - 16-bit PCM WAV encoder for lossless clip export
+ * - Radix-2 FFT + Spectrogram renderer
+ * - Autocorrelation + Levinson-Durbin LPC + Durand-Kerner polynomial root solver for F1/F2/F3
+ * - OfflineAudioContext Butterworth filtering, normalisation, mono conversion, and energy VAD
+ */
+
+async function computeSHA256(arrayBuffer) {
+  const hashBuffer = await crypto.subtle.digest("SHA-256", arrayBuffer);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function getMonoData(audioBuffer, channelIndex = null) {
+  const len = audioBuffer.length;
+  const numCh = audioBuffer.numberOfChannels;
+  if (channelIndex !== null && channelIndex >= 0 && channelIndex < numCh) {
+    return new Float32Array(audioBuffer.getChannelData(channelIndex));
+  }
+  if (numCh === 1) return new Float32Array(audioBuffer.getChannelData(0));
+  const mono = new Float32Array(len);
+  for (let c = 0; c < numCh; c++) {
+    const ch = audioBuffer.getChannelData(c);
+    for (let i = 0; i < len; i++) mono[i] += ch[i] / numCh;
+  }
+  return mono;
+}
+
+function extractBufferSlice(audioCtx, audioBuffer, startSec, endSec) {
+  const sr = audioBuffer.sampleRate;
+  const sIdx = Math.max(0, Math.floor(startSec * sr));
+  const eIdx = Math.min(audioBuffer.length, Math.ceil(endSec * sr));
+  const frameCount = Math.max(1, eIdx - sIdx);
+  const out = audioCtx.createBuffer(audioBuffer.numberOfChannels, frameCount, sr);
+  for (let c = 0; c < audioBuffer.numberOfChannels; c++) {
+    const src = audioBuffer.getChannelData(c);
+    out.copyToChannel(src.subarray(sIdx, eIdx), c);
+  }
+  return out;
+}
+
+function encodeWAV(audioBuffer) {
+  const numCh = audioBuffer.numberOfChannels;
+  const sr = audioBuffer.sampleRate;
+  const numFrames = audioBuffer.length;
+  const bytesPerSample = 2;
+  const blockAlign = numCh * bytesPerSample;
+  const dataSize = numFrames * blockAlign;
+  const buf = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buf);
+
+  const writeStr = (off, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, numCh, true);
+  view.setUint32(24, sr, true);
+  view.setUint32(28, sr * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, dataSize, true);
+
+  const channels = [];
+  for (let c = 0; c < numCh; c++) channels.push(audioBuffer.getChannelData(c));
+  let offset = 44;
+  for (let i = 0; i < numFrames; i++) {
+    for (let c = 0; c < numCh; c++) {
+      const s = Math.max(-1, Math.min(1, channels[c][i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Radix-2 Cooley-Tukey FFT (in-place)
+function fftRadix2(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    const wlenRe = Math.cos(ang);
+    const wlenIm = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let wRe = 1, wIm = 0;
+      for (let j = 0; j < len / 2; j++) {
+        const uRe = re[i + j], uIm = im[i + j];
+        const vRe = re[i + j + len / 2] * wRe - im[i + j + len / 2] * wIm;
+        const vIm = re[i + j + len / 2] * wIm + im[i + j + len / 2] * wRe;
+        re[i + j] = uRe + vRe;
+        im[i + j] = uIm + vIm;
+        re[i + j + len / 2] = uRe - vRe;
+        im[i + j + len / 2] = uIm - vIm;
+        const nextWRe = wRe * wlenRe - wIm * wlenIm;
+        wIm = wRe * wlenIm + wIm * wlenRe;
+        wRe = nextWRe;
+      }
+    }
+  }
+}
+
+function renderSpectrogram(canvas, audioBuffer, startSec = 0, endSec = null, maxFreqHz = 5500, formantTracks = []) {
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.fillStyle = "#070b14";
+  ctx.fillRect(0, 0, W, H);
+  if (!audioBuffer) return;
+
+  const sr = audioBuffer.sampleRate;
+  const mono = getMonoData(audioBuffer);
+  const sIdx = Math.max(0, Math.floor(startSec * sr));
+  const eIdx = Math.min(mono.length, Math.ceil((endSec ?? audioBuffer.duration) * sr));
+  const seg = mono.subarray(sIdx, eIdx);
+  if (seg.length < 256) return;
+
+  const fftSize = 512;
+  const hop = Math.max(32, Math.floor((seg.length - fftSize) / Math.max(1, W - 50)));
+  const maxBin = Math.min(fftSize / 2, Math.floor((maxFreqHz / (sr / 2)) * (fftSize / 2)));
+
+  const win = new Float32Array(fftSize);
+  for (let i = 0; i < fftSize; i++) win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (fftSize - 1)));
+
+  const cols = [];
+  let maxDb = -120;
+  for (let pos = 0; pos + fftSize <= seg.length; pos += hop) {
+    const re = new Float64Array(fftSize);
+    const im = new Float64Array(fftSize);
+    for (let i = 0; i < fftSize; i++) re[i] = seg[pos + i] * win[i];
+    fftRadix2(re, im);
+    const magDb = new Float32Array(maxBin);
+    for (let b = 0; b < maxBin; b++) {
+      const m = Math.sqrt(re[b] * re[b] + im[b] * im[b]) + 1e-9;
+      const db = 20 * Math.log10(m);
+      magDb[b] = db;
+      if (db > maxDb) maxDb = db;
+    }
+    cols.push(magDb);
+  }
+
+  const plotX = 48;
+  const plotW = W - plotX - 10;
+  const plotH = H - 24;
+  const colW = Math.max(1, plotW / Math.max(1, cols.length));
+
+  for (let c = 0; c < cols.length; c++) {
+    const col = cols[c];
+    const x = plotX + (c / cols.length) * plotW;
+    for (let b = 0; b < maxBin; b++) {
+      const norm = Math.max(0, Math.min(1, (col[b] - (maxDb - 65)) / 65));
+      const r = Math.floor(255 * Math.min(1, norm * 1.8));
+      const g = Math.floor(255 * Math.max(0, (norm - 0.35) * 1.5));
+      const bl = Math.floor(255 * Math.max(0, 0.6 - Math.abs(norm - 0.35) * 1.8));
+      ctx.fillStyle = `rgb(${r},${g},${bl})`;
+      const y = plotH - ((b + 1) / maxBin) * plotH;
+      const bh = Math.max(1, plotH / maxBin + 0.6);
+      ctx.fillRect(x, y, colW + 0.6, bh);
+    }
+  }
+
+  // Frequency axis
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "10px monospace";
+  const actualMaxF = Math.min(maxFreqHz, sr / 2);
+  for (let f = 0; f <= actualMaxF; f += 1000) {
+    const y = plotH - (f / actualMaxF) * plotH;
+    ctx.fillText(`${f}`, 4, Math.max(10, y + 3));
+  }
+
+  // Overlay formant tracks if provided
+  if (formantTracks && formantTracks.length > 0) {
+    const dur = Math.max(1e-6, (endSec ?? audioBuffer.duration) - startSec);
+    const colors = { f1_hz: "#38bdf8", f2_hz: "#4ade80", f3_hz: "#facc15" };
+    for (const key of ["f1_hz", "f2_hz", "f3_hz"]) {
+      ctx.fillStyle = colors[key];
+      for (const tr of formantTracks) {
+        const val = tr[key];
+        if (!val || val > actualMaxF) continue;
+        const x = plotX + ((tr.time_sec - startSec) / dur) * plotW;
+        const y = plotH - (val / actualMaxF) * plotH;
+        ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      }
+    }
+  }
+}
+
+// Levinson-Durbin LPC + Durand-Kerner complex root finder for client-side F1/F2/F3
+function levinsonDurbin(r, order) {
+  const a = new Float64Array(order + 1);
+  const prev = new Float64Array(order + 1);
+  a[0] = 1.0;
+  let err = r[0];
+  if (err <= 1e-12) return null;
+  for (let i = 1; i <= order; i++) {
+    let acc = r[i];
+    for (let j = 1; j < i; j++) acc += a[j] * r[i - j];
+    const k = -acc / err;
+    if (!Number.isFinite(k) || Math.abs(k) >= 0.9999) return null;
+    prev.set(a);
+    a[i] = k;
+    for (let j = 1; j < i; j++) a[j] = prev[j] + k * prev[i - j];
+    err *= 1 - k * k;
+    if (err <= 1e-12) return null;
+  }
+  return a;
+}
+
+function polyRootsDurandKerner(coeffs) {
+  const n = coeffs.length - 1;
+  const roots = [];
+  for (let i = 0; i < n; i++) {
+    const ang = (2 * Math.PI * i) / n + 0.13;
+    roots.push({ re: 0.7 * Math.cos(ang), im: 0.7 * Math.sin(ang) });
+  }
+  const evalPoly = (z) => {
+    let re = coeffs[0], im = 0;
+    for (let i = 1; i <= n; i++) {
+      const nr = re * z.re - im * z.im + coeffs[i];
+      const ni = re * z.im + im * z.re;
+      re = nr; im = ni;
+    }
+    return { re, im };
+  };
+  for (let iter = 0; iter < 60; iter++) {
+    let maxStep = 0;
+    for (let i = 0; i < n; i++) {
+      const p = evalPoly(roots[i]);
+      let dRe = 1, dIm = 0;
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        const diffRe = roots[i].re - roots[j].re;
+        const diffIm = roots[i].im - roots[j].im;
+        const nr = dRe * diffRe - dIm * diffIm;
+        const ni = dRe * diffIm + dIm * diffRe;
+        dRe = nr; dIm = ni;
+      }
+      const denom = dRe * dRe + dIm * dIm + 1e-18;
+      const stepRe = (p.re * dRe + p.im * dIm) / denom;
+      const stepIm = (p.im * dRe - p.re * dIm) / denom;
+      roots[i].re -= stepRe;
+      roots[i].im -= stepIm;
+      maxStep = Math.max(maxStep, Math.hypot(stepRe, stepIm));
+    }
+    if (maxStep < 1e-7) break;
+  }
+  return roots;
+}
+
+function analyzeFormantsClient(audioBuffer, startSec, endSec, opts = {}) {
+  const srOrig = audioBuffer.sampleRate;
+  const targetSr = opts.target_sr || 10000;
+  const preEmph = opts.pre_emphasis ?? 0.97;
+  const order = opts.lpc_order || 12;
+  const frameMs = opts.frame_length_ms || 25;
+  const shiftMs = opts.frame_shift_ms || 10;
+  const maxFormant = opts.max_formant_hz || 5000;
+
+  const monoFull = getMonoData(audioBuffer);
+  const sIdx = Math.max(0, Math.floor(startSec * srOrig));
+  const eIdx = Math.min(monoFull.length, Math.ceil(endSec * srOrig));
+  const slice = monoFull.subarray(sIdx, eIdx);
+
+  // Linear downsample to targetSr for stable LPC formant tracking
+  const ratio = srOrig / targetSr;
+  const outLen = Math.max(1, Math.floor(slice.length / ratio));
+  const mono = new Float64Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const pos = i * ratio;
+    const idx = Math.floor(pos);
+    const frac = pos - idx;
+    const v0 = slice[idx] || 0;
+    const v1 = slice[Math.min(idx + 1, slice.length - 1)] || 0;
+    mono[i] = v0 + frac * (v1 - v0);
+  }
+
+  const emph = new Float64Array(outLen);
+  emph[0] = mono[0];
+  for (let i = 1; i < outLen; i++) emph[i] = mono[i] - preEmph * mono[i - 1];
+
+  const frameLen = Math.max(32, Math.round((targetSr * frameMs) / 1000));
+  const hopLen = Math.max(16, Math.round((targetSr * shiftMs) / 1000));
+  const nFrames = Math.max(1, Math.floor((outLen - frameLen) / hopLen) + 1);
+  const win = new Float64Array(frameLen);
+  for (let i = 0; i < frameLen; i++) win[i] = 0.54 - 0.46 * Math.cos((2 * Math.PI * i) / (frameLen - 1));
+
+  let peakDb = -120;
+  const rmsList = [];
+  for (let f = 0; f < nFrames; f++) {
+    const s = f * hopLen;
+    let sumSq = 0;
+    for (let i = 0; i < frameLen && s + i < outLen; i++) sumSq += mono[s + i] * mono[s + i];
+    const db = 20 * Math.log10(Math.sqrt(sumSq / frameLen + 1e-12));
+    rmsList.push(db);
+    if (db > peakDb) peakDb = db;
+  }
+
+  const tracks = [];
+  for (let f = 0; f < nFrames; f++) {
+    const s = f * hopLen;
+    const tCenter = startSec + (s + frameLen / 2) / targetSr;
+    const frame = new Float64Array(frameLen);
+    let zc = 0;
+    for (let i = 0; i < frameLen && s + i < outLen; i++) {
+      frame[i] = emph[s + i] * win[i];
+      if (i > 0 && (mono[s + i] >= 0) !== (mono[s + i - 1] >= 0)) zc++;
+    }
+    const zcr = zc / frameLen;
+    const flags = [];
+    if (rmsList[f] < peakDb - 30) flags.push("LOW_ENERGY");
+    if (zcr > 0.35) flags.push("VOICELESS_OR_FRICATIVE");
+
+    const r = new Float64Array(order + 1);
+    for (let lag = 0; lag <= order; lag++) {
+      let acc = 0;
+      for (let i = 0; i < frameLen - lag; i++) acc += frame[i] * frame[i + lag];
+      r[lag] = acc;
+    }
+    const a = levinsonDurbin(r, order);
+    if (!a) {
+      flags.push("UNRELIABLE_LPC");
+      tracks.push({ frame_index: f, time_sec: +tCenter.toFixed(4), f1_hz: null, f2_hz: null, f3_hz: null, b1_hz: null, b2_hz: null, b3_hz: null, rms_db: +rmsList[f].toFixed(1), flags });
+      continue;
+    }
+
+    const roots = polyRootsDurandKerner(a);
+    const cands = [];
+    for (const rt of roots) {
+      if (rt.im < 0.001) continue;
+      const freq = Math.atan2(rt.im, rt.re) * (targetSr / (2 * Math.PI));
+      const mag = Math.min(0.999999, Math.max(1e-9, Math.hypot(rt.re, rt.im)));
+      const bw = -0.5 * (targetSr / (2 * Math.PI)) * Math.log(mag);
+      if (freq >= 200 && freq <= maxFormant && bw > 0 && bw <= 450) {
+        cands.push({ freq, bw });
+      }
+    }
+    cands.sort((x, y) => x.freq - y.freq);
+    const mergedCands = [];
+    for (const c of cands) {
+      if (mergedCands.length && (c.freq - mergedCands[mergedCands.length - 1].freq) < 220) {
+        if (c.bw < mergedCands[mergedCands.length - 1].bw) mergedCands[mergedCands.length - 1] = c;
+      } else {
+        mergedCands.push(c);
+      }
+    }
+    cands.length = 0;
+    cands.push(...mergedCands);
+    tracks.push({
+      frame_index: f,
+      time_sec: +tCenter.toFixed(4),
+      f1_hz: cands[0] ? +cands[0].freq.toFixed(1) : null,
+      f2_hz: cands[1] ? +cands[1].freq.toFixed(1) : null,
+      f3_hz: cands[2] ? +cands[2].freq.toFixed(1) : null,
+      b1_hz: cands[0] ? +cands[0].bw.toFixed(1) : null,
+      b2_hz: cands[1] ? +cands[1].bw.toFixed(1) : null,
+      b3_hz: cands[2] ? +cands[2].bw.toFixed(1) : null,
+      rms_db: +rmsList[f].toFixed(1),
+      flags,
+    });
+  }
+
+  const reliable = tracks.filter((t) => !t.flags.includes("LOW_ENERGY") && !t.flags.includes("VOICELESS_OR_FRICATIVE"));
+  const pool = reliable.length ? reliable : tracks;
+  const median = (arr) => {
+    const v = arr.filter((x) => x !== null).sort((a, b) => a - b);
+    if (!v.length) return null;
+    const m = Math.floor(v.length / 2);
+    return +(v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2).toFixed(1);
+  };
+
+  return {
+    config: { target_sr: targetSr, pre_emphasis: preEmph, lpc_order: order, frame_length_ms: frameMs, frame_shift_ms: shiftMs, max_formant_hz: maxFormant },
+    summary: {
+      F1: { median: median(pool.map((t) => t.f1_hz)) },
+      F2: { median: median(pool.map((t) => t.f2_hz)) },
+      F3: { median: median(pool.map((t) => t.f3_hz)) },
+      B1: { median: median(pool.map((t) => t.b1_hz)) },
+      B2: { median: median(pool.map((t) => t.b2_hz)) },
+      B3: { median: median(pool.map((t) => t.b3_hz)) },
+      total_frames: tracks.length,
+      reliable_frames: reliable.length,
+    },
+    tracks,
+  };
+}
+
+async function processAudioClient(audioBuffer, op, params = {}) {
+  const sr = audioBuffer.sampleRate;
+  const outCh = op === "mono" ? 1 : audioBuffer.numberOfChannels;
+  const offline = new OfflineAudioContext(outCh, audioBuffer.length, sr);
+  const src = offline.createBufferSource();
+  src.buffer = audioBuffer;
+
+  if (op === "highpass" || op === "lowpass" || op === "bandpass") {
+    const filter = offline.createBiquadFilter();
+    filter.type = op;
+    if (op === "bandpass") {
+      const lo = params.lowHz || 300;
+      const hi = params.highHz || 3400;
+      filter.frequency.value = Math.sqrt(lo * hi);
+      filter.Q.value = filter.frequency.value / Math.max(10, hi - lo);
+    } else {
+      filter.frequency.value = params.cutoffHz || (op === "highpass" ? 120 : 3400);
+      filter.Q.value = 0.707;
+    }
+    src.connect(filter);
+    filter.connect(offline.destination);
+  } else if (op === "normalize") {
+    const gain = offline.createGain();
+    let peak = 0;
+    for (let c = 0; c < audioBuffer.numberOfChannels; c++) {
+      const d = audioBuffer.getChannelData(c);
+      for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+    }
+    const targetLin = Math.pow(10, (params.targetDbfs ?? -3) / 20);
+    gain.gain.value = peak > 1e-6 ? targetLin / peak : 1.0;
+    src.connect(gain);
+    gain.connect(offline.destination);
+  } else {
+    src.connect(offline.destination);
+  }
+  src.start(0);
+  return await offline.startRendering();
+}
+
+function detectVadClient(audioBuffer, thresholdDb = -32, minSpeechSec = 0.15) {
+  const sr = audioBuffer.sampleRate;
+  const mono = getMonoData(audioBuffer);
+  const frameLen = Math.max(1, Math.round(sr * 0.03));
+  const hopLen = Math.max(1, Math.round(sr * 0.015));
+  const nFrames = Math.floor((mono.length - frameLen) / hopLen);
+  const rmsDb = [];
+  let peakDb = -120;
+  for (let i = 0; i < nFrames; i++) {
+    let s = 0;
+    const off = i * hopLen;
+    for (let j = 0; j < frameLen; j++) s += mono[off + j] * mono[off + j];
+    const db = 20 * Math.log10(Math.sqrt(s / frameLen + 1e-12));
+    rmsDb.push(db);
+    if (db > peakDb) peakDb = db;
+  }
+  const thresh = peakDb + thresholdDb;
+  const segs = [];
+  let active = false, start = 0;
+  for (let i = 0; i < nFrames; i++) {
+    const t = (i * hopLen) / sr;
+    if (rmsDb[i] >= thresh && !active) { active = true; start = t; }
+    else if (rmsDb[i] < thresh && active) {
+      active = false;
+      if (t - start >= minSpeechSec) segs.push({ start: +start.toFixed(4), end: +t.toFixed(4), duration: +(t - start).toFixed(4) });
+    }
+  }
+  if (active) {
+    const end = audioBuffer.duration;
+    if (end - start >= minSpeechSec) segs.push({ start: +start.toFixed(4), end: +end.toFixed(4), duration: +(end - start).toFixed(4) });
+  }
+  return segs;
+}
+
+
+// === waveform.js ===
+/**
+ * High-DPI Canvas Forensic Waveform Workspace.
+ * Supports: Play/Pause/Stop/Seek, Zoom In/Out, Horizontal Scroll, Playback Speed,
+ * Drag-to-Select interval with Start/End/Duration, Play Selection, and WAV Export.
+ */
+class WaveformController {
+  constructor(canvas, role, color, onSelectionChange) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.role = role;
+    this.color = color;
+    this.onSelectionChange = onSelectionChange;
+
+    this.audioCtx = null;
+    this.audioBuffer = null;
+    this.mono = null;
+    this.zoom = 1.0;       // 1.0 = full audio visible
+    this.scrollFrac = 0.0; // 0.0 to 1.0
+    this.playbackRate = 1.0;
+
+    this.selStart = 0;
+    this.selEnd = 0;
+    this.isDragging = false;
+    this.dragAnchorSec = 0;
+
+    this.sourceNode = null;
+    this.isPlaying = false;
+    this.playStartCtxTime = 0;
+    this.playOffsetSec = 0;
+    this.playStopAtSec = null;
+    this.cursorSec = 0;
+    this.rafId = null;
+
+    this._bindMouse();
+    this.draw();
+  }
+
+  _ensureCtx() {
+    if (!this.audioCtx) {
+      this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (this.audioCtx.state === "suspended") this.audioCtx.resume();
+    return this.audioCtx;
+  }
+
+  setBuffer(audioBuffer) {
+    this.stop();
+    this.audioBuffer = audioBuffer;
+    this.mono = audioBuffer ? getMonoData(audioBuffer) : null;
+    this.zoom = 1.0;
+    this.scrollFrac = 0.0;
+    this.cursorSec = 0;
+    this.selStart = 0;
+    this.selEnd = audioBuffer ? Math.min(1.0, audioBuffer.duration) : 0;
+    if (this.onSelectionChange) this.onSelectionChange(this.selStart, this.selEnd);
+    this.draw();
+  }
+
+  getVisibleWindow() {
+    if (!this.audioBuffer) return { viewStart: 0, viewEnd: 1 };
+    const dur = this.audioBuffer.duration;
+    const span = dur / this.zoom;
+    const maxStart = Math.max(0, dur - span);
+    const viewStart = maxStart * this.scrollFrac;
+    return { viewStart, viewEnd: viewStart + span };
+  }
+
+  xToSec(x) {
+    const rect = this.canvas.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (x - rect.left) / rect.width));
+    const { viewStart, viewEnd } = this.getVisibleWindow();
+    return viewStart + frac * (viewEnd - viewStart);
+  }
+
+  _bindMouse() {
+    this.canvas.addEventListener("mousedown", (e) => {
+      if (!this.audioBuffer) return;
+      const t = this.xToSec(e.clientX);
+      this.isDragging = true;
+      this.dragAnchorSec = t;
+      this.cursorSec = t;
+      this.selStart = t;
+      this.selEnd = t;
+      this.draw();
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!this.isDragging || !this.audioBuffer) return;
+      const t = this.xToSec(e.clientX);
+      this.selStart = Math.min(this.dragAnchorSec, t);
+      this.selEnd = Math.max(this.dragAnchorSec, t);
+      if (this.onSelectionChange) this.onSelectionChange(this.selStart, this.selEnd);
+      this.draw();
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!this.isDragging) return;
+      this.isDragging = false;
+      if (this.onSelectionChange) this.onSelectionChange(this.selStart, this.selEnd);
+      this.draw();
+    });
+  }
+
+  setZoom(factor) {
+    this.zoom = Math.max(1.0, Math.min(64.0, factor));
+    this.draw();
+  }
+
+  setScroll(frac) {
+    this.scrollFrac = Math.max(0.0, Math.min(1.0, frac));
+    this.draw();
+  }
+
+  setSelection(start, end) {
+    if (!this.audioBuffer) return;
+    this.selStart = Math.max(0, Math.min(this.audioBuffer.duration, start));
+    this.selEnd = Math.max(this.selStart, Math.min(this.audioBuffer.duration, end));
+    this.cursorSec = this.selStart;
+    if (this.onSelectionChange) this.onSelectionChange(this.selStart, this.selEnd);
+    this.draw();
+  }
+
+  play(fromSec = null, toSec = null) {
+    if (!this.audioBuffer) return;
+    const ctx = this._ensureCtx();
+    this.stop(false);
+
+    const start = fromSec !== null ? Math.max(0, fromSec) : this.cursorSec;
+    const end = toSec !== null ? Math.min(this.audioBuffer.duration, toSec) : this.audioBuffer.duration;
+    const dur = Math.max(0.01, end - start);
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.audioBuffer;
+    src.playbackRate.value = this.playbackRate;
+    src.connect(ctx.destination);
+    src.start(0, start, dur);
+
+    this.sourceNode = src;
+    this.isPlaying = true;
+    this.playStartCtxTime = ctx.currentTime;
+    this.playOffsetSec = start;
+    this.playStopAtSec = end;
+
+    src.onended = () => {
+      if (this.sourceNode === src) {
+        this.isPlaying = false;
+        this.sourceNode = null;
+        this.draw();
+      }
+    };
+    this._tick();
+  }
+
+  pause() {
+    if (!this.isPlaying || !this.audioCtx) return;
+    this.cursorSec = this.playOffsetSec + (this.audioCtx.currentTime - this.playStartCtxTime) * this.playbackRate;
+    this.stop(false);
+  }
+
+  stop(resetCursor = true) {
+    if (this.sourceNode) {
+      try { this.sourceNode.stop(); } catch (_) {}
+      this.sourceNode = null;
+    }
+    this.isPlaying = false;
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    if (resetCursor) this.cursorSec = 0;
+    this.draw();
+  }
+
+  _tick() {
+    if (!this.isPlaying || !this.audioCtx) return;
+    this.cursorSec = this.playOffsetSec + (this.audioCtx.currentTime - this.playStartCtxTime) * this.playbackRate;
+    if (this.playStopAtSec !== null && this.cursorSec >= this.playStopAtSec) {
+      this.cursorSec = this.playStopAtSec;
+      this.isPlaying = false;
+      this.draw();
+      return;
+    }
+    this.draw();
+    this.rafId = requestAnimationFrame(() => this._tick());
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    const rulerH = 22;
+    const waveH = H - rulerH;
+    const midY = rulerH + waveH / 2;
+
+    ctx.fillStyle = "#070b14";
+    ctx.fillRect(0, 0, W, H);
+
+    // Ruler background
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, W, rulerH);
+    ctx.strokeStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.moveTo(0, rulerH); ctx.lineTo(W, rulerH);
+    ctx.moveTo(0, midY); ctx.lineTo(W, midY);
+    ctx.stroke();
+
+    if (!this.audioBuffer || !this.mono) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "13px sans-serif";
+      ctx.fillText(`Import ${this.role} audio evidence to display waveform`, 16, midY + 4);
+      return;
+    }
+
+    const sr = this.audioBuffer.sampleRate;
+    const { viewStart, viewEnd } = this.getVisibleWindow();
+    const span = Math.max(1e-6, viewEnd - viewStart);
+
+    // Time ruler ticks
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "10px monospace";
+    const tickCount = 10;
+    for (let i = 0; i <= tickCount; i++) {
+      const t = viewStart + (i / tickCount) * span;
+      const x = (i / tickCount) * W;
+      ctx.strokeStyle = "#334155";
+      ctx.beginPath(); ctx.moveTo(x, rulerH - 5); ctx.lineTo(x, rulerH); ctx.stroke();
+      ctx.fillText(`${t.toFixed(2)}s`, Math.min(W - 38, x + 2), 13);
+    }
+
+    // Selection highlight
+    if (this.selEnd > this.selStart) {
+      const sx = ((this.selStart - viewStart) / span) * W;
+      const ex = ((this.selEnd - viewStart) / span) * W;
+      ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+      ctx.fillRect(sx, rulerH, Math.max(2, ex - sx), waveH);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.moveTo(sx, rulerH); ctx.lineTo(sx, H);
+      ctx.moveTo(ex, rulerH); ctx.lineTo(ex, H);
+      ctx.stroke();
+    }
+
+    // Min/max envelope per pixel column
+    const sStart = Math.floor(viewStart * sr);
+    const sEnd = Math.min(this.mono.length, Math.ceil(viewEnd * sr));
+    const samplesPerPx = Math.max(1, (sEnd - sStart) / W);
+
+    ctx.strokeStyle = this.color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let px = 0; px < W; px++) {
+      const a = sStart + Math.floor(px * samplesPerPx);
+      const b = Math.min(this.mono.length, a + Math.ceil(samplesPerPx));
+      let minV = 0, maxV = 0;
+      for (let i = a; i < b; i++) {
+        const v = this.mono[i];
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+      }
+      const y1 = midY - maxV * (waveH * 0.45);
+      const y2 = midY - minV * (waveH * 0.45);
+      ctx.moveTo(px, y1);
+      ctx.lineTo(px, y2);
+    }
+    ctx.stroke();
+
+    // Playhead cursor
+    if (this.cursorSec >= viewStart && this.cursorSec <= viewEnd) {
+      const cx = ((this.cursorSec - viewStart) / span) * W;
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx, rulerH); ctx.lineTo(cx, H); ctx.stroke();
+    }
+  }
+}
+
+
+// === api.js ===
+/**
+ * Optional Local Windows 11 Python Backend Connector.
+ * Auto-detects http://127.0.0.1:8000 without blocking GitHub Pages browser-only workflows.
+ */
+async function checkBackendHealth() {
+  try {
+    const res = await fetch(`${AppState.backendUrl}/api/health`, { method: "GET" });
+    if (!res.ok) throw new Error("Backend unhealthy");
+    const data = await res.json();
+    AppState.backendOnline = true;
+    AppState.backendCapabilities = data.capabilities || {};
+    return data;
+  } catch (_) {
+    AppState.backendOnline = false;
+    AppState.backendCapabilities = {};
+    return null;
+  }
+}
+
+async function uploadEvidenceToBackend(role, file, exhibitLabel) {
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("exhibit_label", exhibitLabel || `Exhibit_${role}`);
+  const res = await fetch(
+    `${AppState.backendUrl}/api/cases/${encodeURIComponent(AppState.caseMeta.case_number)}/import/${role}`,
+    { method: "POST", body: fd }
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return await res.json();
+}
+
+async function requestBackendDiarization(role, numSpeakers = null) {
+  const q = numSpeakers ? `?num_speakers=${numSpeakers}` : "";
+  const res = await fetch(
+    `${AppState.backendUrl}/api/cases/${encodeURIComponent(AppState.caseMeta.case_number)}/diarize/${role}${q}`,
+    { method: "POST" }
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return await res.json();
+}
+
+async function requestBackendTranscription(role, modelSize = "medium", speakerSegments = []) {
+  const res = await fetch(
+    `${AppState.backendUrl}/api/cases/${encodeURIComponent(AppState.caseMeta.case_number)}/transcribe/${role}?model_size=${encodeURIComponent(modelSize)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(speakerSegments),
+    }
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return await res.json();
+}
+
+async function requestGoldWaveOpen(role, startSec, endSec, customExePath = "") {
+  const res = await fetch(
+    `${AppState.backendUrl}/api/cases/${encodeURIComponent(AppState.caseMeta.case_number)}/goldwave/open`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ role, start_sec: startSec, end_sec: endSec, custom_exe_path: customExePath }),
+    }
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return await res.json();
+}
+
+async function requestDocxReport() {
+  const res = await fetch(
+    `${AppState.backendUrl}/api/cases/${encodeURIComponent(AppState.caseMeta.case_number)}/report/docx`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        case_metadata: AppState.caseMeta,
+        q_segments: AppState.segments.Q,
+        c_segments: AppState.segments.C,
+        q_transcript: AppState.transcript.Q,
+        c_transcript: AppState.transcript.C,
+        clue_words: AppState.clueWords,
+        qc_comparisons: AppState.qcComparisons,
+        formant_results: AppState.formantResults,
+        examiner_notes: AppState.notes,
+      }),
+    }
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return await res.blob();
+}
+
+
+// === app.js ===
+/**
+ * Main Forensic Application Controller (15-View Laboratory Interface).
+ * Every control performs a real browser-local or Windows 11 Python backend action.
+ */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const waves = {};
+
+function $(id) { return document.getElementById(id); }
+
+function fmtTime(sec) { return Number(sec || 0).toFixed(4); }
+
+function csvEscape(v) {
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function downloadText(content, filename, mime = "text/plain;charset=utf-8") {
+  downloadBlob(new Blob([content], { type: mime }), filename);
+}
+
+function playSlice(role, startSec, endSec) {
+  const ev = AppState.evidence[role];
+  if (!ev) return alert(`Import ${role} audio first.`);
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const src = audioCtx.createBufferSource();
+  src.buffer = ev.audioBuffer;
+  src.connect(audioCtx.destination);
+  const s = Math.max(0, startSec);
+  const d = Math.max(0.02, Math.min(ev.duration, endSec) - s);
+  src.start(0, s, d);
+}
+
+function playBufferDirect(buf) {
+  if (!buf) return;
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  src.connect(audioCtx.destination);
+  src.start(0);
+}
+
+function updateTopbarStatus() {
+  const bBadge = $("badge-backend");
+  if (AppState.backendOnline) {
+    bBadge.textContent = "Backend: Connected (Windows 11 Local)";
+    bBadge.className = "badge ok";
+  } else {
+    bBadge.textContent = "Backend: Offline (GitHub Pages Browser Mode)";
+    bBadge.className = "badge warn";
+  }
+  $("badge-q").textContent = AppState.evidence.Q
+    ? `Q: ${AppState.evidence.Q.filename} (${AppState.evidence.Q.duration.toFixed(2)}s)`
+    : "Q: Not Loaded";
+  $("badge-c").textContent = AppState.evidence.C
+    ? `C: ${AppState.evidence.C.filename} (${AppState.evidence.C.duration.toFixed(2)}s)`
+    : "C: Not Loaded";
+  renderDashboard();
+}
+
+function renderDashboard() {
+  $("dash-case").textContent = AppState.caseMeta.case_number;
+  $("dash-q-hash").textContent = AppState.evidence.Q ? AppState.evidence.Q.sha256 : "Not imported";
+  $("dash-c-hash").textContent = AppState.evidence.C ? AppState.evidence.C.sha256 : "Not imported";
+  $("dash-counts").textContent =
+    `Segments: Q(${AppState.segments.Q.length}) / C(${AppState.segments.C.length}) | ` +
+    `Transcript Words: Q(${AppState.transcript.Q.length}) / C(${AppState.transcript.C.length}) | ` +
+    `Clue Words: ${AppState.clueWords.length} | Audit Entries: ${AppState.auditLog.length}`;
+}
+
+async function handleImport(role, file) {
+  if (!file) return;
+  const arrBuf = await file.arrayBuffer();
+  const sha256 = await computeSHA256(arrBuf);
+  const decoded = await audioCtx.decodeAudioData(arrBuf.slice(0));
+
+  AppState.evidence[role] = {
+    file,
+    filename: file.name,
+    fileSize: file.size,
+    sha256,
+    audioBuffer: decoded,
+    sampleRate: decoded.sampleRate,
+    channels: decoded.numberOfChannels,
+    duration: decoded.duration,
+    bitDepthEstimate: "Decoded 32-bit float (PCM WAV export: 16-bit)",
+  };
+  AppState.selection[role] = { start: 0, end: Math.min(1.0, decoded.duration) };
+  logAudit("IMPORT_EVIDENCE", role, { filename: file.name, sha256, sr: decoded.sampleRate, ch: decoded.numberOfChannels, dur: +decoded.duration.toFixed(4) }, "ORIGINAL_PRESERVED");
+
+  // Populate metadata card
+  const metaEl = $(`meta-${role.toLowerCase()}`);
+  metaEl.innerHTML = `
+    <div class="meta-box"><div class="k">Filename</div><div class="v">${file.name}</div></div>
+    <div class="meta-box"><div class="k">Size</div><div class="v">${(file.size / 1024).toFixed(1)} KB</div></div>
+    <div class="meta-box"><div class="k">Duration</div><div class="v">${decoded.duration.toFixed(4)} s</div></div>
+    <div class="meta-box"><div class="k">Sample Rate</div><div class="v">${decoded.sampleRate} Hz</div></div>
+    <div class="meta-box"><div class="k">Channels</div><div class="v">${decoded.numberOfChannels}</div></div>
+    <div class="meta-box"><div class="k">SHA-256 (Original)</div><div class="v hash-code">${sha256}</div></div>
+  `;
+
+  waves[role].setBuffer(decoded);
+  if (AppState.backendOnline) {
+    try { await uploadEvidenceToBackend(role, file, `Exhibit_${role}`); } catch (e) { console.warn("Backend upload warning:", e); }
+  }
+  updateTopbarStatus();
+}
+
+function setupWaveformView(role) {
+  const r = role.toLowerCase();
+  const canvas = $(`canvas-wave-${r}`);
+  const color = role === "Q" ? "#38bdf8" : "#34d399";
+  waves[role] = new WaveformController(canvas, role, color, (s, e) => {
+    AppState.selection[role] = { start: s, end: e };
+    $(`sel-start-${r}`).value = s.toFixed(4);
+    $(`sel-end-${r}`).value = e.toFixed(4);
+    $(`sel-dur-${r}`).textContent = `${Math.max(0, e - s).toFixed(4)} s`;
+  });
+
+  $(`btn-play-${r}`).onclick = () => waves[role].play();
+  $(`btn-pause-${r}`).onclick = () => waves[role].pause();
+  $(`btn-stop-${r}`).onclick = () => waves[role].stop(true);
+  $(`btn-playsel-${r}`).onclick = () => {
+    const { start, end } = AppState.selection[role];
+    if (end > start) waves[role].play(start, end);
+  };
+  $(`btn-zoom-in-${r}`).onclick = () => waves[role].setZoom(waves[role].zoom * 1.5);
+  $(`btn-zoom-out-${r}`).onclick = () => waves[role].setZoom(waves[role].zoom / 1.5);
+  $(`scroll-${r}`).oninput = (e) => waves[role].setScroll(parseFloat(e.target.value));
+  $(`speed-${r}`).onchange = (e) => { waves[role].playbackRate = parseFloat(e.target.value); };
+  $(`sel-start-${r}`).onchange = () => waves[role].setSelection(parseFloat($(`sel-start-${r}`).value), parseFloat($(`sel-end-${r}`).value));
+  $(`sel-end-${r}`).onchange = () => waves[role].setSelection(parseFloat($(`sel-start-${r}`).value), parseFloat($(`sel-end-${r}`).value));
+
+  $(`btn-exportsel-${r}`).onclick = () => {
+    const ev = AppState.evidence[role];
+    if (!ev) return alert(`Import ${role} audio first.`);
+    const { start, end } = AppState.selection[role];
+    if (end <= start) return alert("Drag over the waveform to select an interval first.");
+    const slice = extractBufferSlice(audioCtx, ev.audioBuffer, start, end);
+    const wav = encodeWAV(slice);
+    const fname = `${AppState.caseMeta.case_number}_${role}_selection_${start.toFixed(2)}s-${end.toFixed(2)}s.wav`;
+    downloadBlob(wav, fname);
+    logAudit("EXPORT_WAV_SELECTION", role, { start, end, filename: fname }, "CLIP_FROM_WORKING_BUFFER");
+    renderDashboard();
+  };
+}
+
+// --- Speaker Segmentation ---
+function renderSpeakerTables() {
+  for (const role of ["Q", "C"]) {
+    const tbody = $(`tbody-spk-${role.toLowerCase()}`);
+    tbody.innerHTML = "";
+    AppState.segments[role].forEach((seg, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="text" value="${seg.speaker_id}" data-idx="${idx}" data-role="${role}" class="spk-edit-id" style="width:120px"></td>
+        <td><input type="number" step="0.01" value="${seg.start}" data-idx="${idx}" data-role="${role}" class="spk-edit-start" style="width:82px"></td>
+        <td><input type="number" step="0.01" value="${seg.end}" data-idx="${idx}" data-role="${role}" class="spk-edit-end" style="width:82px"></td>
+        <td>${(seg.end - seg.start).toFixed(3)}s</td>
+        <td>${seg.method}</td>
+        <td>
+          <button class="btn" data-act="play">Play</button>
+          <button class="btn" data-act="wav">WAV</button>
+          <button class="btn danger" data-act="del">Del</button>
+        </td>
+      `;
+      tr.querySelector('[data-act="play"]').onclick = () => playSlice(role, seg.start, seg.end);
+      tr.querySelector('[data-act="wav"]').onclick = () => {
+        const ev = AppState.evidence[role];
+        if (!ev) return;
+        downloadBlob(encodeWAV(extractBufferSlice(audioCtx, ev.audioBuffer, seg.start, seg.end)), `${seg.speaker_id.replace(/\s+/g, "_")}_${seg.start.toFixed(2)}s-${seg.end.toFixed(2)}s.wav`);
+      };
+      tr.querySelector('[data-act="del"]').onclick = () => {
+        AppState.segments[role].splice(idx, 1);
+        renderSpeakerTables();
+      };
+      tr.querySelector(".spk-edit-id").onchange = (e) => { seg.speaker_id = e.target.value; seg.manually_edited = true; };
+      tr.querySelector(".spk-edit-start").onchange = (e) => { seg.start = parseFloat(e.target.value); seg.duration = +(seg.end - seg.start).toFixed(4); seg.manually_edited = true; renderSpeakerTables(); };
+      tr.querySelector(".spk-edit-end").onchange = (e) => { seg.end = parseFloat(e.target.value); seg.duration = +(seg.end - seg.start).toFixed(4); seg.manually_edited = true; renderSpeakerTables(); };
+      tbody.appendChild(tr);
+    });
+  }
+  renderDashboard();
+}
+
+// --- Marathi Transcription ---
+function renderTranscriptTables() {
+  for (const role of ["Q", "C"]) {
+    const tbody = $(`tbody-tr-${role.toLowerCase()}`);
+    tbody.innerHTML = "";
+    AppState.transcript[role].forEach((w, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${w.speaker_id}</td>
+        <td><input type="text" value="${w.word}" class="tr-word-edit" style="width:140px"></td>
+        <td>${fmtTime(w.start)}</td>
+        <td>${fmtTime(w.end)}</td>
+        <td>${fmtTime(w.duration)}</td>
+        <td>${w.confidence ?? "Manual"}</td>
+        <td>
+          <button class="btn" data-act="play">Play</button>
+          <button class="btn danger" data-act="del">Del</button>
+        </td>
+      `;
+      tr.querySelector(".tr-word-edit").onchange = (e) => { w.word = e.target.value; w.manually_corrected = true; };
+      tr.querySelector('[data-act="play"]').onclick = () => playSlice(role, w.start, w.end);
+      tr.querySelector('[data-act="del"]').onclick = () => { AppState.transcript[role].splice(idx, 1); renderTranscriptTables(); };
+      tbody.appendChild(tr);
+    });
+  }
+  renderDashboard();
+}
+
+// --- Clue Words ---
+function renderClueWordTable() {
+  const tbody = $("tbody-cluewords");
+  tbody.innerHTML = "";
+  AppState.clueWords.forEach((c, idx) => {
+    const pillClass = c.verification === "Verified" ? "pill-verified" : c.verification === "Rejected" ? "pill-rejected" : "pill-pending";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><span class="badge ${c.source === "Q" ? "q" : "c"}">${c.source}</span></td>
+      <td>${c.speaker_id}</td>
+      <td><strong>${c.clue_word}</strong><br><small style="color:var(--text-muted)">${c.matched_text}</small></td>
+      <td><input type="number" step="0.01" value="${c.start}" class="cw-s" style="width:74px"></td>
+      <td><input type="number" step="0.01" value="${c.end}" class="cw-e" style="width:74px"></td>
+      <td>${(c.end - c.start).toFixed(3)}s</td>
+      <td>${c.confidence ?? c.text_similarity}</td>
+      <td>
+        <select class="cw-ver ${pillClass}">
+          <option value="Pending" ${c.verification === "Pending" ? "selected" : ""}>Pending</option>
+          <option value="Verified" ${c.verification === "Verified" ? "selected" : ""}>Verified</option>
+          <option value="Rejected" ${c.verification === "Rejected" ? "selected" : ""}>Rejected</option>
+        </select>
+      </td>
+      <td><input type="text" value="${c.examiner_observation || ""}" class="cw-obs" placeholder="Observation..." style="width:130px"></td>
+      <td>
+        <button class="btn" data-act="play" title="Play exact word">Play</button>
+        <button class="btn" data-act="ctx" title="Play with ±0.5s context">±0.5s</button>
+        <button class="btn" data-act="wav" title="Export WAV">WAV</button>
+      </td>
+    `;
+    tr.querySelector(".cw-s").onchange = (e) => { c.start = parseFloat(e.target.value); c.duration = +(c.end - c.start).toFixed(4); renderClueWordTable(); };
+    tr.querySelector(".cw-e").onchange = (e) => { c.end = parseFloat(e.target.value); c.duration = +(c.end - c.start).toFixed(4); renderClueWordTable(); };
+    tr.querySelector(".cw-ver").onchange = (e) => { c.verification = e.target.value; logAudit("CLUE_WORD_VERIFY", c.source, { word: c.clue_word, status: c.verification }, "EXAMINER_VERIFICATION"); renderClueWordTable(); };
+    tr.querySelector(".cw-obs").onchange = (e) => { c.examiner_observation = e.target.value; };
+    tr.querySelector('[data-act="play"]').onclick = () => playSlice(c.source, c.start, c.end);
+    tr.querySelector('[data-act="ctx"]').onclick = () => playSlice(c.source, Math.max(0, c.start - 0.5), c.end + 0.5);
+    tr.querySelector('[data-act="wav"]').onclick = () => {
+      const ev = AppState.evidence[c.source];
+      if (!ev) return;
+      downloadBlob(encodeWAV(extractBufferSlice(audioCtx, ev.audioBuffer, c.start, c.end)), `${c.source}_${c.clue_word}_${c.start.toFixed(2)}s-${c.end.toFixed(2)}s.wav`);
+    };
+    tbody.appendChild(tr);
+  });
+  populateComparisonSelectors();
+  renderDashboard();
+}
+
+function populateComparisonSelectors() {
+  const selQ = $("comp-select-q");
+  const selC = $("comp-select-c");
+  selQ.innerHTML = "";
+  selC.innerHTML = "";
+  AppState.clueWords.filter((c) => c.source === "Q").forEach((c) => {
+    const o = document.createElement("option");
+    o.value = c.candidate_id;
+    o.textContent = `${c.clue_word} (${c.speaker_id} | ${c.start.toFixed(2)}-${c.end.toFixed(2)}s) [${c.verification}]`;
+    selQ.appendChild(o);
+  });
+  AppState.clueWords.filter((c) => c.source === "C").forEach((c) => {
+    const o = document.createElement("option");
+    o.value = c.candidate_id;
+    o.textContent = `${c.clue_word} (${c.speaker_id} | ${c.start.toFixed(2)}-${c.end.toFixed(2)}s) [${c.verification}]`;
+    selC.appendChild(o);
+  });
+}
+
+function initNavigation() {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      btn.classList.add("active");
+      const target = btn.dataset.view;
+      $(`view-${target}`).classList.add("active");
+      $("topbar-view-title").textContent = btn.textContent.trim();
+    };
+  });
+}
+
+function bindEvents() {
+  // Import
+  $("file-q").onchange = (e) => handleImport("Q", e.target.files[0]);
+  $("file-c").onchange = (e) => handleImport("C", e.target.files[0]);
+  $("btn-check-backend").onclick = async () => { await checkBackendHealth(); updateTopbarStatus(); };
+
+  // Speaker Segmentation
+  for (const role of ["Q", "C"]) {
+    const r = role.toLowerCase();
+    $(`btn-add-spk-${r}`).onclick = () => {
+      const { start, end } = AppState.selection[role];
+      if (!AppState.evidence[role] || end <= start) return alert(`Select an interval on the ${role} Waveform first.`);
+      const spkName = $(`input-spk-name-${r}`).value.trim() || `${role} Speaker 1`;
+      AppState.segments[role].push({
+        segment_id: `${role}_M_${Date.now()}`,
+        role,
+        speaker_id: spkName,
+        start: +start.toFixed(4),
+        end: +end.toFixed(4),
+        duration: +(end - start).toFixed(4),
+        method: "manual",
+        overlapping: false,
+      });
+      logAudit("ADD_SPEAKER_SEGMENT", role, { speaker_id: spkName, start, end }, "MANUAL_SEGMENTATION");
+      renderSpeakerTables();
+    };
+
+    $(`btn-vad-spk-${r}`).onclick = async () => {
+      const ev = AppState.evidence[role];
+      if (!ev) return alert(`Import ${role} audio first.`);
+      if (AppState.backendOnline) {
+        try {
+          const res = await requestBackendDiarization(role);
+          AppState.segments[role] = res.segments || [];
+          alert(`Backend diarization (${res.method}): ${res.warning}`);
+          renderSpeakerTables();
+          return;
+        } catch (e) { console.warn("Falling back to browser VAD:", e); }
+      }
+      const segs = detectVadClient(ev.audioBuffer);
+      AppState.segments[role] = segs.map((s, i) => ({
+        segment_id: `${role}_VAD_${i + 1}`,
+        role,
+        speaker_id: `${role} Speaker 1`,
+        start: s.start,
+        end: s.end,
+        duration: s.duration,
+        method: "browser_vad_fallback",
+        overlapping: false,
+      }));
+      alert(`Detected ${segs.length} speech interval(s) using browser energy VAD. Reassign speaker labels manually or connect the local Python backend for pyannote.audio diarization.`);
+      renderSpeakerTables();
+    };
+  }
+
+  // Marathi Transcription
+  for (const role of ["Q", "C"]) {
+    const r = role.toLowerCase();
+    $(`btn-add-word-${r}`).onclick = () => {
+      const word = $(`input-word-${r}`).value.trim();
+      const spk = $(`input-word-spk-${r}`).value.trim() || `${role} Speaker 1`;
+      const { start, end } = AppState.selection[role];
+      if (!word) return alert("Enter a Marathi word (Devanagari).");
+      if (end <= start) return alert(`Select the word interval on the ${role} Waveform first.`);
+      AppState.transcript[role].push({
+        word_id: `${role}_W_${Date.now()}`,
+        role,
+        speaker_id: spk,
+        word,
+        start: +start.toFixed(4),
+        end: +end.toFixed(4),
+        duration: +(end - start).toFixed(4),
+        confidence: null,
+        manually_corrected: true,
+      });
+      $(`input-word-${r}`).value = "";
+      renderTranscriptTables();
+    };
+
+    $(`btn-asr-${r}`).onclick = async () => {
+      if (!AppState.backendOnline) {
+        return alert("Automatic Marathi ASR (Faster-Whisper) requires the local Windows 11 Python backend. Start the backend via start_windows.bat or add Marathi words manually using the waveform selection.");
+      }
+      const model = $("asr-model-select").value;
+      try {
+        const res = await requestBackendTranscription(role, model, AppState.segments[role]);
+        if (!res.available) return alert(res.error);
+        AppState.transcript[role] = res.words || [];
+        renderTranscriptTables();
+      } catch (e) {
+        alert(`ASR Error: ${e.message}`);
+      }
+    };
+  }
+
+  // Clue-word search
+  $("btn-search-clue").onclick = () => {
+    const target = $("input-clue-search").value.trim().normalize("NFC");
+    if (!target) return alert("Enter a Marathi clue word (e.g., तुम्हाला, कुठे, काय).");
+    let found = 0;
+    for (const role of ["Q", "C"]) {
+      for (const w of AppState.transcript[role]) {
+        const norm = w.word.replace("[UNCLEAR]", "").trim().normalize("NFC");
+        if (norm === target || norm.includes(target) || target.includes(norm)) {
+          AppState.clueWords.push({
+            candidate_id: `${role}_CW_${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
+            source: role,
+            speaker_id: w.speaker_id,
+            clue_word: target,
+            matched_text: w.word,
+            start: w.start,
+            end: w.end,
+            duration: w.duration,
+            confidence: w.confidence,
+            text_similarity: norm === target ? 1.0 : 0.8,
+            verification: "Pending", // Never auto-verified
+            examiner_observation: "",
+          });
+          found++;
+        }
+      }
+    }
+    if (!found) alert(`No matching occurrences of "${target}" found in Q/C transcripts. Add transcript words first.`);
+    renderClueWordTable();
+  };
+
+  // Q/C Comparison
+  const getSelectedPair = () => {
+    const q = AppState.clueWords.find((c) => c.candidate_id === $("comp-select-q").value);
+    const c = AppState.clueWords.find((c) => c.candidate_id === $("comp-select-c").value);
+    return { q, c };
+  };
+  $("btn-comp-load").onclick = () => {
+    const { q, c } = getSelectedPair();
+    if (!q || !c) return alert("Select both a Q clue word and a C clue word.");
+    $("comp-summary-table").innerHTML = `
+      <tr><td>Word</td><td>${q.clue_word}</td><td>${c.clue_word}</td></tr>
+      <tr><td>Speaker</td><td>${q.speaker_id}</td><td>${c.speaker_id}</td></tr>
+      <tr><td>Start / End</td><td>${q.start.toFixed(4)}s – ${q.end.toFixed(4)}s</td><td>${c.start.toFixed(4)}s – ${c.end.toFixed(4)}s</td></tr>
+      <tr><td>Duration</td><td>${q.duration.toFixed(4)}s</td><td>${c.duration.toFixed(4)}s</td></tr>
+    `;
+    renderSpectrogram($("canvas-comp-spec-q"), AppState.evidence.Q.audioBuffer, q.start, q.end);
+    renderSpectrogram($("canvas-comp-spec-c"), AppState.evidence.C.audioBuffer, c.start, c.end);
+  };
+  $("btn-comp-play-q").onclick = () => { const { q } = getSelectedPair(); if (q) playSlice("Q", q.start, q.end); };
+  $("btn-comp-play-c").onclick = () => { const { c } = getSelectedPair(); if (c) playSlice("C", c.start, c.end); };
+  $("btn-comp-ab").onclick = () => {
+    const { q, c } = getSelectedPair();
+    if (!q || !c) return;
+    playSlice("Q", q.start, q.end);
+    setTimeout(() => playSlice("C", c.start, c.end), Math.round((q.duration + 0.35) * 1000));
+  };
+  $("btn-comp-sync").onclick = () => {
+    const { q, c } = getSelectedPair();
+    if (!q || !c) return;
+    playSlice("Q", q.start, q.end);
+    playSlice("C", c.start, c.end);
+  };
+  $("btn-comp-save").onclick = () => {
+    const { q, c } = getSelectedPair();
+    if (!q || !c) return alert("Select Q and C clue words first.");
+    AppState.qcComparisons.push({
+      word: q.clue_word, q_speaker: q.speaker_id, q_start: q.start, q_end: q.end,
+      c_speaker: c.speaker_id, c_start: c.start, c_end: c.end,
+      observation: $("comp-obs").value.trim(),
+    });
+    alert("Q/C comparison pair saved to case notes & report.");
+  };
+
+  // Formant Analysis (F1, F2, F3)
+  $("fmt-preset").onchange = (e) => {
+    if (e.target.value === "female") { $("fmt-max").value = 5500; $("fmt-sr").value = 11000; }
+    else { $("fmt-max").value = 5000; $("fmt-sr").value = 10000; }
+  };
+
+  $("btn-run-formants").onclick = () => {
+    if (!AppState.evidence.Q || !AppState.evidence.C) return alert("Import both Q and C audio to run Q/C formant comparison.");
+    const opts = {
+      target_sr: parseInt($("fmt-sr").value, 10),
+      pre_emphasis: parseFloat($("fmt-pre").value),
+      lpc_order: parseInt($("fmt-order").value, 10),
+      frame_length_ms: parseFloat($("fmt-win").value),
+      frame_shift_ms: parseFloat($("fmt-shift").value),
+      max_formant_hz: parseFloat($("fmt-max").value),
+    };
+    const qSel = AppState.selection.Q;
+    const cSel = AppState.selection.C;
+    if (qSel.end <= qSel.start || cSel.end <= cSel.start) {
+      return alert("Select vowel/word intervals on both Q and C waveforms before running formant analysis.");
+    }
+    const qRes = analyzeFormantsClient(AppState.evidence.Q.audioBuffer, qSel.start, qSel.end, opts);
+    const cRes = analyzeFormantsClient(AppState.evidence.C.audioBuffer, cSel.start, cSel.end, opts);
+
+    renderSpectrogram($("canvas-fmt-spec-q"), AppState.evidence.Q.audioBuffer, qSel.start, qSel.end, opts.max_formant_hz, qRes.tracks);
+    renderSpectrogram($("canvas-fmt-spec-c"), AppState.evidence.C.audioBuffer, cSel.start, cSel.end, opts.max_formant_hz, cRes.tracks);
+
+    const rows = ["F1", "F2", "F3"].map((k) => {
+      const qv = qRes.summary[k].median;
+      const cv = cRes.summary[k].median;
+      const diff = (qv !== null && cv !== null) ? +(qv - cv).toFixed(1) : null;
+      return { parameter: k, q_median_hz: qv, c_median_hz: cv, difference_hz: diff };
+    });
+
+    $("tbody-formants").innerHTML = rows.map((r) => `
+      <tr>
+        <td><strong>${r.parameter}</strong></td>
+        <td>${r.q_median_hz ?? "Unreliable"} Hz</td>
+        <td>${r.c_median_hz ?? "Unreliable"} Hz</td>
+        <td>${r.difference_hz !== null ? `${r.difference_hz} Hz` : "-"}</td>
+      </tr>
+    `).join("");
+
+    AppState.formantResults.push({
+      label: $("fmt-label").value.trim() || `Q(${qSel.start.toFixed(2)}-${qSel.end.toFixed(2)}s) vs C(${cSel.start.toFixed(2)}-${cSel.end.toFixed(2)}s)`,
+      q_config: opts,
+      c_config: opts,
+      comparison_table: rows,
+    });
+    logAudit("FORMANT_LPC_COMPARISON", "Q_AND_C", opts, "ANALYSIS_RESULT");
+    renderDashboard();
+  };
+
+  // Audio Processing
+  $("btn-apply-proc").onclick = async () => {
+    const role = $("proc-role").value;
+    const op = $("proc-op").value;
+    const ev = AppState.evidence[role];
+    if (!ev) return alert(`Import ${role} audio first.`);
+    const params = {
+      cutoffHz: parseFloat($("proc-cutoff").value),
+      lowHz: parseFloat($("proc-low").value),
+      highHz: parseFloat($("proc-high").value),
+      targetDbfs: parseFloat($("proc-dbfs").value),
+    };
+    const outBuf = await processAudioClient(ev.audioBuffer, op, params);
+    AppState.processed[role] = { audioBuffer: outBuf, label: `PROCESSED_${op.toUpperCase()}`, params };
+    logAudit("AUDIO_PROCESSING", role, { op, ...params }, `PROCESSED_${op.toUpperCase()}`);
+    $("proc-status").textContent = `Created PROCESSED_${op.toUpperCase()} buffer for ${role}. Original evidence remains untouched.`;
+    renderDashboard();
+  };
+  $("btn-play-orig-proc").onclick = () => {
+    const role = $("proc-role").value;
+    if (AppState.evidence[role]) playBufferDirect(AppState.evidence[role].audioBuffer);
+  };
+  $("btn-play-mod-proc").onclick = () => {
+    const role = $("proc-role").value;
+    if (AppState.processed[role]) playBufferDirect(AppState.processed[role].audioBuffer);
+    else alert("Run a processing operation first.");
+  };
+  $("btn-export-mod-proc").onclick = () => {
+    const role = $("proc-role").value;
+    const pr = AppState.processed[role];
+    if (!pr) return alert("Run a processing operation first.");
+    downloadBlob(encodeWAV(pr.audioBuffer), `${AppState.caseMeta.case_number}_${role}_${pr.label}.wav`);
+  };
+
+  // GoldWave
+  $("btn-gw-open").onclick = async () => {
+    const role = $("gw-role").value;
+    const { start, end } = AppState.selection[role];
+    if (!AppState.evidence[role] || end <= start) return alert(`Import ${role} audio and select an interval first.`);
+    if (!AppState.backendOnline) {
+      return alert("Direct GoldWave launch requires the local Windows 11 Python backend. In browser-only mode, export the WAV clip and open it manually in GoldWave.");
+    }
+    try {
+      const res = await requestGoldWaveOpen(role, start, end, $("gw-path").value.trim());
+      $("gw-status").textContent = res.launched ? `Opened in GoldWave: ${res.opened_file}` : `GoldWave notice: ${res.error}`;
+    } catch (e) {
+      $("gw-status").textContent = `Error: ${e.message}`;
+    }
+  };
+
+  // Multi-Speech V4 CSV Worksheets
+  $("btn-msv4-csv").onclick = () => {
+    const header = ["Source", "Speaker_ID", "Clue_Word", "Start_Sec", "End_Sec", "Duration_Sec", "Verification", "MSV4_F1_Hz", "MSV4_F2_Hz", "MSV4_F3_Hz", "Examiner_Notes"];
+    const lines = [header.join(",")];
+    for (const c of AppState.clueWords) {
+      lines.push([c.source, c.speaker_id, c.clue_word, c.start, c.end, c.duration, c.verification, "", "", "", c.examiner_observation].map(csvEscape).join(","));
+    }
+    downloadText("\uFEFF" + lines.join("\n"), `${AppState.caseMeta.case_number}_MultiSpeech_V4_Worksheet.csv`, "text/csv;charset=utf-8");
+  };
+
+  // Examination Notes Sync
+  const syncNotes = () => {
+    AppState.caseMeta.case_number = $("note-case").value.trim() || "Case_2026_001";
+    AppState.caseMeta.police_station = $("note-ps").value.trim();
+    AppState.caseMeta.crime_number = $("note-crime").value.trim();
+    AppState.caseMeta.examiner_name = $("note-examiner").value.trim();
+    AppState.caseMeta.examination_date = $("note-date").value;
+    AppState.caseMeta.exhibit_number = $("note-exhibit").value.trim();
+    AppState.notes.similarities = $("note-sim").value;
+    AppState.notes.differences = $("note-diff").value;
+    AppState.notes.unclear_portions = $("note-unclear").value;
+    AppState.notes.limitations = $("note-limits").value;
+    AppState.notes.conclusion = $("note-conclusion").value;
+    renderDashboard();
+  };
+  $("btn-save-notes").onclick = () => { syncNotes(); alert("Examination notes updated in case state."); };
+
+  // Report Preview & DOCX Generation
+  $("btn-preview-report").onclick = () => {
+    syncNotes();
+    $("report-preview").textContent = JSON.stringify({
+      case_metadata: AppState.caseMeta,
+      evidence_Q: AppState.evidence.Q ? { filename: AppState.evidence.Q.filename, sha256: AppState.evidence.Q.sha256, duration: AppState.evidence.Q.duration } : null,
+      evidence_C: AppState.evidence.C ? { filename: AppState.evidence.C.filename, sha256: AppState.evidence.C.sha256, duration: AppState.evidence.C.duration } : null,
+      segments_count: { Q: AppState.segments.Q.length, C: AppState.segments.C.length },
+      clue_words: AppState.clueWords,
+      formant_results: AppState.formantResults,
+      examiner_notes: AppState.notes,
+      audit_log_entries: AppState.auditLog.length,
+    }, null, 2);
+  };
+
+  $("btn-gen-docx").onclick = async () => {
+    syncNotes();
+    if (!AppState.backendOnline) {
+      return alert("Generating a Microsoft Word (.docx) report with embedded Matplotlib figures requires the local Windows 11 Python backend (python-docx). Start start_windows.bat, or export JSON/CSV/TXT from the Export Case tab.");
+    }
+    try {
+      const blob = await requestDocxReport();
+      downloadBlob(blob, `${AppState.caseMeta.case_number}_Forensic_Audio_Report.docx`);
+    } catch (e) {
+      alert(`DOCX Generation Error: ${e.message}`);
+    }
+  };
+
+  // Exports
+  $("btn-exp-json").onclick = () => {
+    syncNotes();
+    const payload = {
+      caseMeta: AppState.caseMeta,
+      evidence: {
+        Q: AppState.evidence.Q ? { filename: AppState.evidence.Q.filename, sha256: AppState.evidence.Q.sha256, sampleRate: AppState.evidence.Q.sampleRate, duration: AppState.evidence.Q.duration } : null,
+        C: AppState.evidence.C ? { filename: AppState.evidence.C.filename, sha256: AppState.evidence.C.sha256, sampleRate: AppState.evidence.C.sampleRate, duration: AppState.evidence.C.duration } : null,
+      },
+      segments: AppState.segments,
+      transcript: AppState.transcript,
+      clueWords: AppState.clueWords,
+      qcComparisons: AppState.qcComparisons,
+      formantResults: AppState.formantResults,
+      notes: AppState.notes,
+      auditLog: AppState.auditLog,
+    };
+    downloadText(JSON.stringify(payload, null, 2), `${AppState.caseMeta.case_number}_case_data.json`, "application/json");
+  };
+
+  $("btn-exp-cw-csv").onclick = () => {
+    const hdr = ["Source", "Speaker_ID", "Clue_Word", "Matched_Text", "Start_Sec", "End_Sec", "Duration_Sec", "Verification", "Observation"];
+    const rows = AppState.clueWords.map((c) => [c.source, c.speaker_id, c.clue_word, c.matched_text, c.start, c.end, c.duration, c.verification, c.examiner_observation].map(csvEscape).join(","));
+    downloadText("\uFEFF" + [hdr.join(","), ...rows].join("\n"), `${AppState.caseMeta.case_number}_clue_words.csv`, "text/csv;charset=utf-8");
+  };
+
+  $("btn-exp-fmt-csv").onclick = () => {
+    const hdr = ["Label", "Parameter", "Q_Median_Hz", "C_Median_Hz", "Difference_Hz"];
+    const rows = [];
+    for (const fr of AppState.formantResults) {
+      for (const r of fr.comparison_table) {
+        rows.push([fr.label, r.parameter, r.q_median_hz, r.c_median_hz, r.difference_hz].map(csvEscape).join(","));
+      }
+    }
+    downloadText("\uFEFF" + [hdr.join(","), ...rows].join("\n"), `${AppState.caseMeta.case_number}_formants.csv`, "text/csv;charset=utf-8");
+  };
+
+  $("btn-exp-txt").onclick = () => {
+    syncNotes();
+    const txt = `FORENSIC AUDIO EXAMINATION NOTES\nCase: ${AppState.caseMeta.case_number}\nExaminer: ${AppState.caseMeta.examiner_name}\nDate: ${AppState.caseMeta.examination_date}\n\nQ SHA-256: ${AppState.evidence.Q?.sha256 || "N/A"}\nC SHA-256: ${AppState.evidence.C?.sha256 || "N/A"}\n\nSIMILARITIES:\n${AppState.notes.similarities}\n\nDIFFERENCES:\n${AppState.notes.differences}\n\nLIMITATIONS:\n${AppState.notes.limitations}\n\nCONCLUSION (EXAMINER):\n${AppState.notes.conclusion}\n`;
+    downloadText(txt, `${AppState.caseMeta.case_number}_examination_notes.txt`);
+  };
+
+  $("btn-exp-png-q").onclick = () => $("canvas-wave-q").toBlob((b) => downloadBlob(b, `${AppState.caseMeta.case_number}_Q_waveform.png`));
+  $("btn-exp-png-c").onclick = () => $("canvas-wave-c").toBlob((b) => downloadBlob(b, `${AppState.caseMeta.case_number}_C_waveform.png`));
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+  initNavigation();
+  setupWaveformView("Q");
+  setupWaveformView("C");
+  bindEvents();
+  await checkBackendHealth();
+  updateTopbarStatus();
+});
+
+</script>
+</body>
+</html>

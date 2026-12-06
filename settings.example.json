@@ -1,0 +1,18 @@
+{
+  "workspace_root": "./forensic_cases",
+  "goldwave_custom_path": "C:\\Program Files\\GoldWave\\GoldWave.exe",
+  "asr": {
+    "engine": "faster-whisper",
+    "model_size": "medium",
+    "language": "mr",
+    "device": "auto",
+    "compute_type": "int8",
+    "low_confidence_threshold": 0.45
+  },
+  "diarization": {
+    "engine": "pyannote/speaker-diarization-3.1",
+    "hf_token_env": "HF_TOKEN",
+    "min_speakers": 1,
+    "max_speakers": 6
+  }
+}
