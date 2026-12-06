@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Offline-first Marathi forensic audio examination workspace">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<title>Marathi Forensic Audio Lab</title>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brandmark">MF</div><div><strong>Marathi Forensic Audio Lab</strong><small>Offline examination workspace</small></div></div>
+  <button id="installBtn" class="quiet" hidden>Add to Home Screen</button>
+  <span class="offline"><i></i> LOCAL MODE</span>
+</header>
+<main>
+  <section class="casebar panel">
+    <div><label for="caseId">Case number</label><input id="caseId" value="CASE-001"></div>
+    <div><label for="examiner">Examiner</label><input id="examiner" placeholder="Examiner name"></div>
+    <div><label for="examDate">Examination date</label><input id="examDate" type="date"></div>
+  </section>
+  <nav class="tabs" aria-label="Main sections">
+    <button class="tab active" data-tab="evidence">Evidence</button>
+    <button class="tab" data-tab="transcripts">Transcription</button>
+    <button class="tab" data-tab="matching">Clue search</button>
+    <button class="tab" data-tab="spectro">Voice spectrograph</button>
+    <button class="tab" data-tab="reports">Reports</button>
+    <button class="tab" data-tab="limits">Diagnostics</button>
+  </nav>
+
+  <section id="evidence" class="view active">
+    <div class="sectionhead"><div><h1>Evidence management</h1><p>Import Questioned and Control recordings separately. Originals are read, not edited.</p></div></div>
+    <div class="evidence-grid">
+      <article class="panel evidence-card">
+        <div class="cardhead"><span class="tag qtag">Q</span><div><h2>Questioned recording</h2><small>Evidence item Q</small></div></div>
+        <label class="filepick">Choose Q audio<input id="qFile" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg"></label>
+        <div id="qInfo" class="metadata empty">No Q recording selected</div>
+        <audio id="qPlayer" controls preload="none"></audio>
+        <canvas id="qWave" class="wave" height="86"></canvas>
+      </article>
+      <article class="panel evidence-card">
+        <div class="cardhead"><span class="tag ctag">C</span><div><h2>Control recording</h2><small>Evidence item C</small></div></div>
+        <label class="filepick">Choose C audio<input id="cFile" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg"></label>
+        <div id="cInfo" class="metadata empty">No C recording selected</div>
+        <audio id="cPlayer" controls preload="none"></audio>
+        <canvas id="cWave" class="wave" height="86"></canvas>
+      </article>
+    </div>
+    <div class="panel integrity">
+      <h2>Evidence integrity</h2>
+      <p>SHA-256 hashes are calculated from the selected file bytes. Save the hash manifest with the case records and independently verify it using a trusted forensic tool.</p>
+      <div id="hashStatus" class="muted">No evidence hashed yet.</div>
+      <button id="exportManifest" class="secondary">Export evidence manifest (JSON)</button>
+    </div>
+  </section>
+
+  <section id="transcripts" class="view">
+    <div class="sectionhead"><div><h1>Marathi transcription</h1><p>Enter or paste examiner-verified text. Original ASR and corrected text should be kept distinct in a validated release.</p></div></div>
+    <div class="notice warn"><strong>Automatic offline ASR is not included.</strong> This browser version does not claim to transcribe Marathi audio automatically or generate word timestamps. Manual transcript entry is available below.</div>
+    <div class="two-col">
+      <div class="panel"><label for="qTranscript">Questioned (Q) transcript</label><textarea id="qTranscript" lang="mr" placeholder="येथे Q रेकॉर्डिंगचा मराठी मजकूर टाका..." rows="9"></textarea></div>
+      <div class="panel"><label for="cTranscript">Control (C) transcript</label><textarea id="cTranscript" lang="mr" placeholder="येथे C रेकॉर्डिंगचा मराठी मजकूर टाका..." rows="9"></textarea></div>
+    </div>
+    <div class="panel"><label for="transcriptNotes">Transcription / correction notes</label><textarea id="transcriptNotes" rows="3" placeholder="Source of transcript, corrections, uncertainties..."></textarea></div>
+  </section>
+
+  <section id="matching" class="view">
+    <div class="sectionhead"><div><h1>Manual clue-word search</h1><p>Search the entered Q and C transcript text for exact and approximate written matches.</p></div></div>
+    <div class="panel">
+      <label for="clueInput">Clue word or phrase (Marathi / Hindi / English)</label>
+      <input id="clueInput" lang="mr" placeholder="उदा. नमस्कार">
+      <div class="buttonrow"><button id="searchClue">Search Q and C transcripts</button><button id="clearHits" class="secondary">Clear results</button></div>
+      <div class="notice">Similarity is a character edit-distance screening score, not phonetic similarity, acoustic similarity, speaker identity probability, or proof of a match.</div>
+      <div id="hits" class="results"><p class="muted">No search performed.</p></div>
+    </div>
+    <div class="panel">
+      <h2>Candidate review</h2>
+      <p>Record listening observations and the examiner's decision for each candidate in the report. This version does not create audio segment timestamps from text.</p>
+      <label for="reviewNotes">Review observations / acceptance or rejection reasons</label>
+      <textarea id="reviewNotes" rows="5" placeholder="Listening observations, spectrographic observations, reasons for acceptance/rejection..."></textarea>
+    </div>
+  </section>
+
+
+  <section id="spectro" class="view">
+    <div class="sectionhead"><div><h1>Voice Spectrographic &amp; Q/C Clue-Word Comparison</h1><p>Offline speech-region detection, examiner-marked word intervals and LPC-based F1/F2/F3 estimates.</p></div></div>
+    <div class="notice warn"><strong>Important:</strong> This build detects speech regions automatically, but does not yet perform offline Marathi speech recognition or automatic word-boundary alignment. To obtain word-level values, the examiner must enter/confirm each word and its start/end time. Formants are acoustic estimates, not speaker-identification evidence.</div>
+    <div class="two-col">
+      <div class="panel">
+        <h2>Questioned recording (Q)</h2>
+        <button id="detectQ" class="secondary">Detect Q speech regions</button>
+        <div id="qSpeechRegions" class="results"><p class="muted">Load Q audio, then detect speech regions.</p></div>
+      </div>
+      <div class="panel">
+        <h2>Control recording (C)</h2>
+        <button id="detectC" class="secondary">Detect C speech regions</button>
+        <div id="cSpeechRegions" class="results"><p class="muted">Load C audio, then detect speech regions.</p></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Word-level examination intervals</h2>
+      <p>Enter one word per interval. Use the detected speech regions as a guide and verify boundaries by listening. Times are seconds from the start of the selected recording.</p>
+      <div class="two-col">
+        <div>
+          <label for="wordSide">Evidence side</label>
+          <select id="wordSide"><option value="Q">Questioned (Q)</option><option value="C">Control (C)</option></select>
+        </div>
+        <div>
+          <label for="wordText">Spoken word (Marathi / Hindi / English)</label>
+          <input id="wordText" lang="mr" placeholder="उदा. नमस्कार">
+        </div>
+        <div><label for="wordStart">Start time (seconds)</label><input id="wordStart" type="number" min="0" step="0.01" placeholder="0.00"></div>
+        <div><label for="wordEnd">End time (seconds)</label><input id="wordEnd" type="number" min="0" step="0.01" placeholder="0.80"></div>
+      </div>
+      <div class="buttonrow"><button id="addWordInterval">Add word interval</button><button id="analyzeWordIntervals" class="secondary">Calculate F1 / F2 / F3 for all intervals</button></div>
+      <div id="wordIntervalList" class="results"><p class="muted">No word intervals added.</p></div>
+    </div>
+    <div class="panel">
+      <h2>Q/C clue-word acoustic comparison</h2>
+      <p>Enter a clue word. The module compares examiner-labelled intervals from Q and C and displays the measured formant estimates side by side. It does not calculate a speaker identity probability.</p>
+      <label for="acousticClue">Clue word to compare</label>
+      <input id="acousticClue" lang="mr" placeholder="उदा. नमस्कार">
+      <div class="buttonrow"><button id="compareAcoustic">Compare matching Q/C word intervals</button></div>
+      <div id="acousticComparison" class="results"><p class="muted">No comparison performed.</p></div>
+    </div>
+    <div class="panel">
+      <h2>Analysis notes and method</h2>
+      <label for="spectroNotes">Examiner observations / limitations</label>
+      <textarea id="spectroNotes" rows="4" placeholder="Recording quality, vowel context, segmentation decisions, repeated measurements, limitations..."></textarea>
+      <p class="muted">Method: short-time speech-region energy detection; pre-emphasis; Hamming window; LPC spectral-envelope peak estimates. Results depend on sample rate, phonetic context, speaker articulation, noise, compression and interval accuracy. Verify against a validated phonetic analysis system before formal conclusions.</p>
+    </div>
+  </section>
+
+  <section id="reports" class="view">
+    <div class="sectionhead"><div><h1>Documentation and export</h1><p>Generate a DOCX worksheet and machine-readable case exports locally.</p></div></div>
+    <div class="panel">
+      <h2>Clue-word documentation</h2>
+      <p>The Word file is an editable examination worksheet. It includes case details, source filenames, hashes, transcripts, clue term, candidate text matches, and review fields. It does not fabricate timestamps or acoustic scores.</p>
+      <div class="buttonrow wrap">
+        <button id="makeDocx">Generate Word document (.docx)</button>
+        <button id="makeCsv" class="secondary">Export candidates (CSV)</button>
+        <button id="makeJson" class="secondary">Export case (JSON)</button>
+        <button id="makeAudit" class="secondary">Export audit log</button>
+      </div>
+      <div id="reportStatus" class="muted" aria-live="polite"></div>
+    </div>
+    <div class="panel">
+      <h2>Multi-Speech V4 preparation</h2>
+      <p>Use the original or separately prepared WAV copies in PENTAX Multi-Speech V4 on a desktop. This PWA does not replace GoldWave or Multi-Speech V4 and does not directly control them.</p>
+      <label for="multiNotes">Multi-Speech V4 observations</label><textarea id="multiNotes" rows="4" placeholder="Spectrogram, LPC, F1, F2, F3, comparison notes..."></textarea>
+    </div>
+  </section>
+
+  <section id="limits" class="view">
+    <div class="sectionhead"><div><h1>Diagnostics and limitations</h1><p>Transparent feature status for this browser edition.</p></div></div>
+    <div class="panel">
+      <div class="statusrow"><span>Offline app shell</span><b id="swStatus">Checking…</b></div>
+      <div class="statusrow"><span>Secure context / Web Crypto</span><b id="cryptoStatus">Checking…</b></div>
+      <div class="statusrow"><span>Audio decoding support</span><b id="audioStatus">Checking…</b></div>
+      <div class="statusrow"><span>DOCX generation</span><b>Built-in local generator</b></div>
+      <div class="statusrow"><span>Speech-region detection (energy VAD)</span><b id="vadStatus">Local JS module</b></div>
+      <div class="statusrow"><span>LPC F1/F2/F3 estimates</span><b id="formantStatus">Local JS module</b></div>
+      <div class="statusrow"><span>Marathi offline ASR / automatic word alignment</span><b class="notready">Not implemented</b></div>
+      <div class="statusrow"><span>Speaker diarization</span><b class="notready">Not implemented</b></div>
+      <div class="statusrow"><span>Automatic phonetic / MFCC-DTW clue scanning</span><b class="notready">Not implemented</b></div>
+      <div class="statusrow"><span>GoldWave / Multi-Speech automation</span><b class="notready">Desktop tools only</b></div>
+    </div>
+    <div class="panel">
+      <h2>Forensic cautions</h2>
+      <ul>
+        <li>Keep original evidence in its original storage location. This app reads selected files and does not edit them.</li>
+        <li>Browser-decoded audio metadata may not expose original bit depth or codec parameters reliably.</li>
+        <li>Large recordings may exceed available phone memory during waveform decoding.</li>
+        <li>Do not treat text matching as phonetic or acoustic matching.</li>
+        <li>Speech-region boundaries are energy-based and are not word boundaries. Word intervals must be entered and verified by the examiner.</li>
+        <li>F1/F2/F3 are LPC-derived estimates and must not be treated as unique speaker identifiers or standalone evidence of common identity.</li>
+        <li>Automatic offline Marathi ASR, word-level alignment, speaker diarization and full-recording phonetic clue scanning are not included.</li>
+        <li>For formal casework, validate the application, workflow, exports and hashes under your laboratory's procedures.</li>
+      </ul>
+    </div>
+  </section>
+  <footer>Marathi Forensic Audio Lab · Offline-first PWA · Development edition · Not a validated forensic instrument</footer>
+</main>
+<script src="app.js"></script>
+</body></html>
